@@ -1,0 +1,5 @@
+  <div class="row">
+   <div class="btn contact"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25c1.1.37 2.3.57 3.6.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.3.2 2.5.57 3.6a1 1 0 01-.25 1z"/></svg>Contact</div>
+   <div class="btn wish"><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="#fff" stroke-width="2.3"><path d="M12 20S2 13.5 2 7.5A5 5 0 0112 5a5 5 0 0110 2.5C22 13.5 12 20 12 20z"/></svg>Add to Wish List</div>
+   <div class="cup"><svg width="28" height="32" viewBox="0 0 42 46" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><ellipse cx="21" cy="8" rx="17" ry="5"/><path d="M4 8l5 34h24l5-34"/><path d="M15 14v24M21 14v24M27 14v24"/></svg></div>
+  </div>

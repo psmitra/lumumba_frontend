@@ -1,0 +1,63 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1855px;height:848px;font-family:Roboto,"Segoe UI",Arial,sans-serif;position:relative;overflow:hidden;color:var(--tx);background:var(--bg)}
+.card{position:absolute;left:36px;top:84px;width:1783px;height:664px;border-radius:70px;border:3px solid var(--bd);box-shadow:var(--sh);background:var(--cd)}
+.photo{position:absolute;left:78px;top:130px;width:550px;height:570px;border-radius:40px;background:url(source.webp) -78px -130px no-repeat;box-shadow:0 0 0 3px var(--bd)}
+.a{position:absolute}
+h1{font-size:72px;font-weight:800;color:var(--ti)}
+.bar{height:7px;width:128px;background:var(--ac);border-radius:4px}
+.icon{width:104px;height:104px;border-radius:50%;border:5px dotted var(--ac);display:flex;align-items:center;justify-content:center;background:var(--ic)}
+p{font-size:36px;line-height:52px;color:var(--tx)}
+.more{color:var(--lk);font-weight:700;text-decoration:underline;text-underline-offset:6px;white-space:nowrap}
+.b{height:88px;border-radius:44px;display:flex;align-items:center;justify-content:center;gap:16px;font-weight:700;font-size:33px;white-space:nowrap}
+.contact{background:var(--c1);color:#fff;box-shadow:0 8px 20px var(--cs)}
+.wish{border:4px solid var(--w);background:var(--wb);color:var(--wt)}
+.line{height:3px;background:linear-gradient(90deg,var(--bd),transparent)}
+.price{left:676px;top:570px;width:1110px;height:104px;border-radius:52px;border:3px solid var(--bd);background:var(--pb);display:flex;align-items:center;padding-left:46px;font-size:46px;font-weight:700;color:var(--pt)}
+.price span{color:var(--pv);margin-left:42px}
+.cart{position:absolute;right:-3px;top:-3px;height:104px;width:430px;border-radius:52px;background:var(--cb);color:var(--ct);display:flex;align-items:center;justify-content:center;gap:20px;font-size:38px;font-weight:700}
+.tn{--bg:linear-gradient(160deg,#0f2744,#17375e 55%,#1f4a7c);--bd:#4a90d9;--sh:0 0 24px #4a90d966,inset 0 0 22px #4a90d933;--cd:#17375e;--tx:#e8f0fa;--ti:#fff;--ac:#ffd400;--ic:#1f4a7c;--lk:#7fd0ff;--c1:linear-gradient(#3a8fe0,#1f5fb8);--cs:#3a8fe088;--w:#b58cff;--wb:#11294a;--wt:#fff;--pb:#11294a;--pt:#fff;--pv:#ffd400;--cb:#ffd800;--ct:#111}
+/* themes */
+.t4{--bg:linear-gradient(160deg,#0b4aa8,#06306f 55%,#0a4aa8);--bd:#27a9ff;--sh:0 0 22px #1ea0ffaa,inset 0 0 22px #1ea0ff55;--cd:#06295f;--tx:#fff;--ti:#fff;--ac:#ffd400;--ic:#08306e;--lk:#19e0ff;--c1:linear-gradient(#1bb8ff,#0a63e8);--cs:#1ea0ff88;--w:#c04cf0;--wb:#0b1450;--wt:#fff;--pb:#06285f;--pt:#fff;--pv:#ffd400;--cb:#ffd800;--ct:#111}
+.t5{--bg:linear-gradient(160deg,#e8f1ff,#cfe0fb);--bd:#2b6cf6;--sh:0 20px 50px #1e3a8a44;--cd:#fff;--tx:#3b4a6b;--ti:#0f1f4d;--ac:#ffb800;--ic:#eef4ff;--lk:#1560e8;--c1:linear-gradient(#2aa8ff,#1560e8);--cs:#1560e866;--w:#a855f7;--wb:#faf5ff;--wt:#6b21a8;--pb:#0f1f4d;--pt:#fff;--pv:#ffd400;--cb:#ffd800;--ct:#111}
+.t6{--bg:linear-gradient(135deg,#1b0b3f,#3b0f6b 60%,#6b1a8a);--bd:#ff8a3d;--sh:0 0 26px #ff8a3d88,inset 0 0 22px #ff8a3d33;--cd:#1f0d4a;--tx:#f1e8ff;--ti:#fff;--ac:#ff8a3d;--ic:#2d1260;--lk:#ffb36b;--c1:linear-gradient(90deg,#ff8a3d,#ff3d77);--cs:#ff3d7788;--w:#37e3c6;--wb:#17123f;--wt:#37e3c6;--pb:#170a3a;--pt:#fff;--pv:#ff8a3d;--cb:linear-gradient(90deg,#37e3c6,#2ab8ff);--ct:#06222b}
+</style></head><body>
+<div class="card"></div><div class="photo"></div>
+<div id="r"></div>
+<script>
+const v=new URLSearchParams(location.search).get('l')||'4';
+document.body.className='tn';
+const ico='<svg width="56" height="62" viewBox="0 0 42 46" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><ellipse cx="21" cy="8" rx="17" ry="5"/><path d="M4 8l5 34h24l5-34"/><path d="M15 14v24M21 14v24M27 14v24"/></svg>';
+const ph='<svg width="38" height="38" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25c1.1.37 2.3.57 3.6.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.3.2 2.5.57 3.6a1 1 0 01-.25 1z"/></svg>';
+const hr='<svg width="42" height="38" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20S2 13.5 2 7.5A5 5 0 0112 5a5 5 0 0110 2.5C22 13.5 12 20 12 20z"/></svg>';
+const ct='<svg width="56" height="50" viewBox="0 0 24 22" fill="currentColor"><path d="M0 1h4l1 3h18l-3 9H7.5L7 15h14v2H5l1.5-3L3 3H0z"/><circle cx="8" cy="20" r="2"/><circle cx="18" cy="20" r="2"/></svg>';
+const txt='Quae rerum dolorum qui deleniti explicabo nostrum pariatur praesentium ab... <span class="more">Read More &rsaquo;</span>';
+const price='<div class="a price">Price: <span>DZD 298.07 (200)</span><div class="cart">'+ct+'Add to Cart</div></div>';
+let h='';
+if(v==='4'){ // stacked buttons right
+ h=`<h1 class="a" style="left:676px;top:140px">Numquam</h1><div class="a bar" style="left:678px;top:232px"></div>
+ <p class="a" style="left:676px;top:270px;width:560px">${txt}</p>
+ <div class="a" style="left:1262px;top:140px;width:3px;height:390px;background:linear-gradient(var(--bd),transparent)"></div>
+ <div class="a icon" style="left:1290px;top:132px;color:#fff">${ico}</div>
+ <div class="a b contact" style="left:1290px;top:262px;width:496px">${ph}Contact</div>
+ <div class="a b wish" style="left:1290px;top:380px;width:496px">${hr}Add to Wish List</div>`;
+}
+if(v==='5'){ // light, icon left of title, buttons right-aligned row
+ h=`<div class="a icon" style="left:676px;top:128px;color:#fff">${ico}</div>
+ <h1 class="a" style="left:806px;top:140px">Numquam</h1><div class="a bar" style="left:808px;top:232px"></div>
+ <p class="a" style="left:676px;top:270px;width:1000px">${txt}</p>
+ <div class="a b contact" style="left:676px;top:426px;width:420px">${ph}Contact</div>
+ <div class="a b wish" style="left:1120px;top:426px;width:666px;color:var(--wt)">${hr}Add to Wish List</div>`;
+}
+if(v==='6'){ // purple/orange, title top, buttons stacked on the left under text? buttons column right of text
+ h=`<h1 class="a" style="left:676px;top:140px">Numquam</h1><div class="a bar" style="left:678px;top:232px"></div>
+ <p class="a" style="left:676px;top:270px;width:700px">${txt}</p>
+ <div class="a icon" style="left:1682px;top:128px;color:#fff">${ico}</div>
+ <div class="a line" style="left:676px;top:440px;width:1110px"></div>
+ <div class="a b contact" style="left:676px;top:460px;width:540px;height:64px;font-size:28px">${ph.replace(/38/g,'28')}Contact</div>
+ <div class="a b wish" style="left:1240px;top:460px;width:546px;height:64px;font-size:28px">${hr.replace('width="42" height="38"','width="32" height="30"')}Add to Wish List</div>`;
+}
+document.getElementById('r').innerHTML=h+price;
+</script></body></html>

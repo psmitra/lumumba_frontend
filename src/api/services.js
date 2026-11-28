@@ -1,0 +1,117 @@
+import { API_URL } from './config';
+import { clearToken, refreshAccessToken, request, upload } from './client';
+import { toComment, toMe, toPost, toReply, toUser } from './mappers';
+
+/* ---------------- auth ---------------- */
+export const auth = {
+  /** Browser link: the API redirects to GhanaWorks, then back to FRONTEND_URL. */
+  loginUrl: ({ silent = false } = {}) => `${API_URL}/auth/login${silent ? '?prompt=none' : ''}`,
+  refresh: refreshAccessToken,
+  me: async () => toMe((await request('/auth/me')).data),
+  logout: async () => {
+    try {
+      await request('/auth/logout', { method: 'POST', credentials: 'include' });
+    } finally {
+      clearToken();
+    }
+  },
+};
+
+/* ---------------- feeds & posts ---------------- */
+const FEEDS = { home: '/feed/home', latest: '/feed/latest', video: '/feed/videos', picture: '/feed/pictures', script: '/feed/documents' };
+const page = ({ data, meta }, map) => ({ items: data.map(map), next: meta.nextCursor, hasMore: meta.hasMore });
+
+/** kind: home | latest | video | picture | script. Returns { items, next, hasMore } (cursor pagination). */
+export async function loadFeed(kind, { cursor, limit = 6 } = {}) {
+  return page(await request(FEEDS[kind], { query: { cursor: cursor || undefined, limit } }), toPost);
+}
+export async function loadUserPosts(userId, { cursor, limit = 6 } = {}) {
+  return page(await request('/posts', { query: { userId, cursor: cursor || undefined, limit } }), toPost);
+}
+export const getPost = async (id) => toPost((await request(`/posts/${id}`)).data);
+export const createPost = async (body) => toPost((await request('/posts', { method: 'POST', body })).data);
+export const editPost = async (id, body) => toPost((await request(`/posts/${id}`, { method: 'PATCH', body })).data);
+export const deletePost = (id) => request(`/posts/${id}`, { method: 'DELETE' });
+
+/* ---------------- media ---------------- */
+export const LIMITS_MB = { image: 10, video: 200, document: 20 };
+
+export async function uploadMedia(file, { mediaType, width, height, durationSeconds }, onProgress) {
+  const fd = new FormData();
+  fd.append('mediaType', mediaType);
+  if (width) fd.append('width', String(Math.round(width)));
+  if (height) fd.append('height', String(Math.round(height)));
+  if (durationSeconds != null) fd.append('durationSeconds', String(Math.round(durationSeconds)));
+  fd.append('file', file); // the file goes last so the other fields are parsed first
+  return (await upload('/media/uploads', fd, onProgress)).data;
+}
+
+/** Polls until the media is ready (videos may be processed first); throws if it fails. */
+export async function waitReady(media, { tries = 60, every = 1500 } = {}) {
+  let status = media.status;
+  for (let i = 0; i < tries && status !== 'ready'; i++) {
+    if (status === 'failed') break;
+    await new Promise((r) => setTimeout(r, every));
+    const s = (await request(`/media/${media.id}/status`)).data;
+    status = s.status;
+    if (status === 'failed') throw new Error(s.failureReason || 'The file could not be processed');
+  }
+  if (status !== 'ready') throw new Error('The file is still processing, please try again in a moment');
+  return media;
+}
+
+/* ---------------- likes ---------------- */
+export const likePost = async (id) => (await request(`/posts/${id}/like`, { method: 'PUT' })).data;
+export const unlikePost = async (id) => (await request(`/posts/${id}/like`, { method: 'DELETE' })).data;
+export async function loadLikers(id, { cursor, limit = 20 } = {}) {
+  return page(await request(`/posts/${id}/likes`, { query: { cursor: cursor || undefined, limit } }), (l) => ({
+    ...toUser(l.user),
+    isFollowing: l.isFollowing,
+    isMe: l.isMe,
+  }));
+}
+
+/* ---------------- comments ---------------- */
+export async function loadComments(postId, { cursor, limit = 5, sort = 'oldest' } = {}) {
+  return page(await request(`/posts/${postId}/comments`, { query: { cursor: cursor || undefined, limit, sort } }), toComment);
+}
+export const addComment = async (postId, body) => toComment((await request(`/posts/${postId}/comments`, { method: 'POST', body: { body } })).data);
+export const editComment = async (id, body) => toComment((await request(`/comments/${id}`, { method: 'PATCH', body: { body } })).data);
+export const deleteComment = (id) => request(`/comments/${id}`, { method: 'DELETE' });
+export async function loadReplies(commentId, { cursor, limit = 10 } = {}) {
+  return page(await request(`/comments/${commentId}/replies`, { query: { cursor: cursor || undefined, limit } }), toReply);
+}
+export const addReply = async (commentId, body) => toReply((await request(`/comments/${commentId}/replies`, { method: 'POST', body: { body } })).data);
+export const editReply = async (id, body) => toReply((await request(`/replies/${id}`, { method: 'PATCH', body: { body } })).data);
+export const deleteReply = (id) => request(`/replies/${id}`, { method: 'DELETE' });
+
+/* ---------------- follow ("Subscribe") ---------------- */
+export const followUser = (userId) => request(`/users/${userId}/follow`, { method: 'POST' });
+export const unfollowUser = (userId) => request(`/users/${userId}/follow`, { method: 'DELETE' });
+export const followStats = async (userId) => (await request(`/users/${userId}/follow-stats`)).data;
+/** Newest followers first (page based). */
+export async function loadFollowers(userId, { limit = 20 } = {}) {
+  const { data } = await request(`/users/${userId}/followers`, { query: { page: 1, limit } });
+  return data.map((f) => toUser(f.user));
+}
+/** Page based (not cursor): returns every followed profile, up to `maxPages` pages of 100. */
+export async function loadAllFollowing(userId, maxPages = 5) {
+  const out = [];
+  for (let p = 1; p <= maxPages; p++) {
+    const { data, meta } = await request(`/users/${userId}/following`, { query: { page: p, limit: 100 } });
+    out.push(...data.map((f) => toUser(f.user)));
+    if (p >= meta.totalPages) break;
+  }
+  return out;
+}
+
+/* ---------------- shortlist (bookmarks) ---------------- */
+export const saveBookmark = (id) => request(`/posts/${id}/bookmark`, { method: 'PUT' });
+export const removeBookmark = (id) => request(`/posts/${id}/bookmark`, { method: 'DELETE' });
+export async function loadBookmarks({ cursor, limit = 50 } = {}) {
+  return page(await request('/users/me/bookmarks', { query: { cursor: cursor || undefined, limit } }), (b) => toPost(b.post));
+}
+
+/* ---------------- shares ---------------- */
+export const shareLink = async (id) => (await request(`/posts/${id}/share-link`)).data.shareUrl;
+export const recordShare = async (id, shareType) => (await request(`/posts/${id}/shares`, { method: 'POST', body: { shareType } })).data;

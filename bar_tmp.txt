@@ -1,0 +1,5 @@
+  <div class="bar">
+   <div class="price"><small>Price</small><b>DZD 298.94</b></div>
+   <div class="qty"><span>−</span><span>1</span><span>+</span></div>
+   <div class="cartb"><svg width="32" height="29" viewBox="0 0 24 22" fill="#111"><path d="M0 1h4l1 3h18l-3 9H7.5L7 15h14v2H5l1.5-3L3 3H0z"/><circle cx="8" cy="20" r="2"/><circle cx="18" cy="20" r="2"/></svg>Add to Cart</div>
+  </div>

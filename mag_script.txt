@@ -1,0 +1,10 @@
+<script>
+(function(){var el=document.getElementById('mag');var im=new Image();im.onload=function(){try{
+var w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(im,0,0);
+var d=x.getImageData(0,0,w,h),p=d.data,seen=new Uint8Array(w*h),st=[];
+function bg(i){return p[i*4]>232&&p[i*4+1]>232&&p[i*4+2]>232}
+for(var i=0;i<w;i++){st.push(i,(h-1)*w+i)}for(var j=0;j<h;j++){st.push(j*w,j*w+w-1)}
+while(st.length){var k=st.pop();if(seen[k]||!bg(k))continue;seen[k]=1;p[k*4+3]=0;var cx=k%w,cy=(k/w)|0;
+if(cx>0)st.push(k-1);if(cx<w-1)st.push(k+1);if(cy>0)st.push(k-w);if(cy<h-1)st.push(k+w)}
+x.putImageData(d,0,0);el.src=c.toDataURL()}catch(e){}};im.src='icon_mag.webp'})();
+</script>

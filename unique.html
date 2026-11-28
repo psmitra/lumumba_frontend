@@ -1,0 +1,117 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bd:#2f86f0;--gl:#2f86f055;--y:#ffd800;--c:#7fd0ff}
+body{width:1536px;font-family:Roboto,"Segoe UI",Arial,sans-serif;color:#fff;background:radial-gradient(circle at 15% 0%,#235089,#17375e 40%,#0f2744 100%);padding:22px 24px 26px;display:flex;flex-direction:column;gap:22px}
+.src{background-image:url(page_src.webp);background-repeat:no-repeat}
+.card{border:2px solid var(--bd);border-radius:34px;background:linear-gradient(160deg,#1b3f6c,#122e52);box-shadow:0 0 22px var(--gl),inset 0 0 24px #2f86f022}
+.top{display:flex;align-items:center;gap:22px;height:70px}
+.logo{width:370px;height:68px;background-position:-20px -8px;flex:none}
+.pill{height:44px;padding:0 26px;border-radius:22px;border:2px solid var(--bd);background:linear-gradient(#2d7de0,#1650a8);display:flex;align-items:center;font-weight:700;font-size:20px;box-shadow:0 0 12px var(--gl)}
+.sp{flex:1}
+.acct{background:linear-gradient(#1d8fff,#0b5ad8)}
+.fraud{background:linear-gradient(#ffd23a,#e0a500);color:#3a2a00;border-color:#ffd23a}
+.sub{display:flex;align-items:center;gap:24px;height:56px}
+.search{width:460px;height:44px;border-radius:22px;background:#1457c8;border:2px solid var(--bd);display:flex;align-items:center;padding-left:16px;gap:10px;font-size:19px;color:#dfeaff}
+.crumb{font-size:18px;color:#cfe0fa;white-space:nowrap}
+.ad{width:552px;height:56px;background-position:-575px -10px;margin-left:auto;border-radius:16px;flex:none}
+.hero{display:grid;grid-template-columns:96px 580px 1fr;gap:26px;padding:30px;align-items:center}
+.thumbs{display:flex;flex-direction:column;gap:12px}
+.th{width:94px;height:69px;border-radius:14px;background-image:url(page_src.webp);background-size:1766px 1177px;background-repeat:no-repeat;border:2px solid #ffffff55}
+.th.on{border-color:var(--y);box-shadow:0 0 12px #ffd80088}
+.photo{position:relative;width:580px;height:382px;border-radius:30px;background-image:url(page_src.webp);background-size:2003px 1335px;background-position:-238px -257px;box-shadow:0 0 0 3px #2f86f0,0 14px 40px #0008}
+.chip{position:absolute;display:flex;align-items:center;justify-content:center;font-weight:700}
+.heart{right:16px;top:16px;width:50px;height:50px;border-radius:50%;background:#0b2e86;border:2px solid #fff}
+.zoom{right:16px;bottom:16px;width:50px;height:50px;border-radius:50%;background:#0b2e86cc;border:2px solid #fff}
+.stock{left:16px;bottom:16px;height:40px;padding:0 20px;border-radius:20px;background:#1a9a3a;font-size:19px}
+.dots{position:absolute;left:0;right:0;bottom:-26px;display:flex;justify-content:center;gap:10px}
+.dots i{width:14px;height:14px;border-radius:50%;background:#fff6}
+.dots i:first-child{background:var(--y)}
+.buy{display:flex;flex-direction:column;gap:16px;padding-left:6px}
+.tag{align-self:flex-start;padding:6px 16px;border-radius:16px;background:#ffffff18;border:1px solid #ffffff33;font-size:16px;color:var(--c)}
+h1{font-size:58px;line-height:1.02;font-weight:800;letter-spacing:-1px}
+.ul{width:96px;height:7px;border-radius:4px;background:var(--y)}
+.desc{font-size:23px;line-height:33px;color:#dce9fb;width:600px}
+.bar{height:84px;border-radius:42px;border:2px solid var(--bd);background:#0f2a4e;display:flex;align-items:center;padding-left:30px;gap:26px;overflow:hidden;box-shadow:0 0 14px var(--gl)}
+.price b{font-size:30px;color:var(--y);display:block;line-height:1}
+.price small{font-size:15px;color:#9fc0ee;letter-spacing:2px;text-transform:uppercase}
+.qty{display:flex;align-items:center;border:2px solid var(--bd);border-radius:22px;height:44px;font-size:22px;font-weight:700}
+.qty span{width:38px;text-align:center}
+.cartb{margin-left:auto;height:100%;width:300px;background:var(--y);clip-path:polygon(40px 0,100% 0,100% 100%,0 100%);display:flex;align-items:center;justify-content:center;gap:12px;color:#111;font-weight:600;font-size:26px;padding-left:34px}
+.row{display:flex;gap:14px;align-items:center}
+.btn{height:50px;border-radius:25px;display:flex;align-items:center;gap:10px;padding:0 26px;font-weight:700;font-size:20px}
+.contact{background:linear-gradient(#35b6ff,#1f6fe0);box-shadow:0 6px 16px #1f6fe088}
+.wish{border:3px solid #c04cf0;background:#16205f}
+.cup{margin-left:auto;width:58px;height:58px;border-radius:50%;border:4px dotted var(--y);display:flex;align-items:center;justify-content:center;background:#17375e}
+.descs{display:grid;grid-template-columns:1.25fr 1fr;gap:30px;padding:26px 34px}
+.descs h2{font-size:30px;margin-bottom:10px}
+.descs p{font-size:21px;line-height:31px;color:#dce9fb}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;align-content:center}
+.feat div{display:flex;align-items:center;gap:12px;font-size:20px;background:#ffffff10;border:1px solid #ffffff22;border-radius:16px;padding:14px 16px}
+.ck{width:30px;height:30px;border-radius:50%;background:var(--y);color:#111;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.rh{display:flex;align-items:center;gap:14px;font-size:32px;font-weight:800}
+.rh .ln{flex:1;height:2px;background:linear-gradient(90deg,var(--bd),transparent)}
+.arr{width:44px;height:44px;border-radius:50%;background:#0b2e86;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+.rel{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.rc{display:flex;gap:16px;padding:16px;border-radius:26px;border:2px solid var(--bd);background:linear-gradient(160deg,#1b3f6c,#122e52);box-shadow:0 0 16px var(--gl)}
+.rp{width:150px;height:134px;flex:none;border-radius:18px;background-image:url(page_src.webp);background-size:1536px 1024px;background-repeat:no-repeat}
+.ri{flex:1;display:flex;flex-direction:column;justify-content:space-between;min-width:0;gap:6px}
+.ri b{font-size:21px;line-height:1.1}
+.ri .p{color:var(--y);font-weight:800;font-size:22px}
+.ri .a{height:38px;border-radius:19px;background:var(--y);color:#111;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center}
+.dock{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.dk{height:50px;border-radius:25px;background:linear-gradient(#2d7de0,#1650a8);border:2px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:19px}
+.cp{text-align:center;font-size:17px;color:#bcd2f2;border-top:1px solid #2f86f066;padding-top:14px}
+</style></head><body>
+<div class="top"><div class="src logo"></div>
+ <div class="pill">Trending</div><div class="pill">Transactions</div><div class="pill">Messages</div>
+ <div class="sp"></div><div class="pill acct">Account ▾</div><div class="pill fraud">Fraud Monitor</div></div>
+<div class="sub"><div class="search">Search...</div><div class="crumb">Home › Electronics › <b>Wireless Headphones</b></div><div class="src ad"></div></div>
+
+<div class="card hero">
+ <div class="thumbs">
+  <div class="th on" style="background-position:-76px -255px"></div>
+  <div class="th" style="background-position:-76px -333px"></div>
+  <div class="th" style="background-position:-76px -409px"></div>
+  <div class="th" style="background-position:-76px -485px"></div>
+ </div>
+ <div class="photo">
+  
+  <div class="chip zoom"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></div>
+  <div class="chip stock">● In Stock</div>
+  <div class="dots"><i></i><i></i><i></i><i></i></div>
+ </div>
+ <div class="buy">
+  <div class="tag">Electronics · Wireless Headphones</div>
+  <h1>Wireless<br>Headphones</h1><div class="ul"></div>
+  <div class="desc">High-quality wireless headphones with deep bass, noise cancellation, and long-lasting battery life. Perfect for music, work, and travel.</div>
+  <div class="bar">
+   <div class="price"><small>Price</small><b>DZD 298.94</b></div>
+   <div class="qty"><span>−</span><span>1</span><span>+</span></div>
+   <div class="cartb"><svg width="32" height="29" viewBox="0 0 24 22" fill="#111"><path d="M0 1h4l1 3h18l-3 9H7.5L7 15h14v2H5l1.5-3L3 3H0z"/><circle cx="8" cy="20" r="2"/><circle cx="18" cy="20" r="2"/></svg>Add to Cart</div>
+  </div>
+  <div class="row">
+   <div class="btn contact"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25c1.1.37 2.3.57 3.6.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.3.2 2.5.57 3.6a1 1 0 01-.25 1z"/></svg>Contact</div>
+   <div class="btn wish"><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="#fff" stroke-width="2.3"><path d="M12 20S2 13.5 2 7.5A5 5 0 0112 5a5 5 0 0110 2.5C22 13.5 12 20 12 20z"/></svg>Add to Wish List</div>
+   <div class="cup"><svg width="28" height="32" viewBox="0 0 42 46" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><ellipse cx="21" cy="8" rx="17" ry="5"/><path d="M4 8l5 34h24l5-34"/><path d="M15 14v24M21 14v24M27 14v24"/></svg></div>
+  </div>
+ </div>
+</div>
+
+<div class="card descs">
+ <div><h2>Description</h2><p>Experience high-quality sound with these wireless headphones. Designed for comfort and long listening sessions, they feature powerful bass, noise cancellation, and a long-lasting battery, making them ideal for music, calls, and travel.</p></div>
+ <div class="feat"><div><span class="ck">✓</span>Wireless &amp; Bluetooth Connectivity</div><div><span class="ck">✓</span>Comfortable Over-Ear Design</div><div><span class="ck">✓</span>Active Noise Cancellation</div><div><span class="ck">✓</span>Built-in Microphone for Calls</div></div>
+</div>
+
+<div class="rh">Related Products<div class="ln"></div><div class="arr">‹</div><div class="arr">›</div></div>
+<div class="rel">
+ <div class="rc"><div class="rp" style="background-position:-30px -746px"></div><div class="ri"><b>Sunglasses</b><div class="p">DZD 500.00</div><div class="a">Add to cart</div></div></div>
+ <div class="rc"><div class="rp" style="background-position:-408px -746px"></div><div class="ri"><b>Smart Watch</b><div class="p">DZD 275.01</div><div class="a">Add to cart</div></div></div>
+ <div class="rc"><div class="rp" style="background-position:-783px -746px"></div><div class="ri"><b>Bluetooth Speaker</b><div class="p">DZD 198.50</div><div class="a">Add to cart</div></div></div>
+ <div class="rc"><div class="rp" style="background-position:-1160px -746px"></div><div class="ri"><b>Wireless Earbuds</b><div class="p">DZD 149.99</div><div class="a">Add to cart</div></div></div>
+</div>
+
+<div class="dock"><div class="dk">African Farmers Market</div><div class="dk">African Roadside Assistance</div><div class="dk">African Travel Hub</div><div class="dk">African Manufacturing Hub</div></div>
+<div class="cp">Copyright © 2026 Sumduma &nbsp;|&nbsp; All Rights Reserved</div>
+</body></html>

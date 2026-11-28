@@ -1,0 +1,13 @@
+ <div style="position:absolute;left:1378px;top:12px;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#0e2d63 62%,#0e2d6300 72%)"></div>
+ <svg style="position:absolute;left:1380px;top:14px" width="54" height="54" viewBox="0 0 54 54">
+  <path d="M19 33 L7 46" stroke="#7a4a00" stroke-width="11" stroke-linecap="round"/>
+  <path d="M19 33 L7 46" stroke="#f0b400" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="10" cy="43" r="2.2" fill="#e23b2e"/><circle cx="14" cy="38.5" r="2" fill="#e23b2e"/>
+  <circle cx="33" cy="20" r="17" fill="#7a4a00"/>
+  <circle cx="33" cy="20" r="14.5" fill="#f0b400"/>
+  <circle cx="33" cy="20" r="11.5" fill="#cfe5c2"/>
+  <path d="M25 15 A10 10 0 0 1 33 10" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".8"/>
+ </svg>
+ <div style="position:absolute;left:1436px;top:12px;width:60px;height:60px;border-radius:50%;border:4px dotted #ffd400;background:#0e2d63;display:flex;align-items:center;justify-content:center">
+  <svg width="30" height="34" viewBox="0 0 42 46" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><ellipse cx="21" cy="8" rx="17" ry="5"/><path d="M4 8l5 34h24l5-34"/><path d="M15 14v24M21 14v24M27 14v24"/></svg>
+ </div>

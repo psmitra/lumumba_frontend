@@ -1,0 +1,89 @@
+// Converts API DTOs into the shapes the UI already uses (same as src/data/mock.js).
+const COLORS = ['#1f8a4c', '#c2410c', '#7c3aed', '#0e7490', '#be185d', '#a16207', '#1d4ed8', '#4d7c0f'];
+const colorFor = (id) => COLORS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+const firstLine = (s, n = 70) => (s || '').split('\n')[0].trim().slice(0, n);
+
+/** ProfileSummaryDto -> user */
+export function toUser(p) {
+  if (!p) return { id: 'deleted', name: 'Deleted user', handle: 'deleted', color: '#94a3b8' };
+  const id = String(p.userId);
+  return {
+    id,
+    name: p.displayName || p.username || `User ${id}`,
+    handle: p.username || id,
+    color: colorFor(id),
+    avatarUrl: p.avatarUrl || null,
+    bio: p.bio || null,
+  };
+}
+
+/** ProfileResponseDto (GET /auth/me) -> the signed-in user */
+export function toMe(p) {
+  return toUser({ ...p, userId: p.externalUserId });
+}
+
+const docKind = (a) => (a.mimeType === 'application/pdf' || /\.pdf$/i.test(a.fileName) ? 'pdf' : 'docx');
+
+/** PostResponseDto -> post. The first attachment type is the main one, the rest go to `more`. */
+export function toPost(dto) {
+  const atts = [...(dto.attachments || [])].sort((a, b) => a.sortOrder - b.sortOrder);
+  const ready = atts.filter((a) => a.url);
+  const parts = [];
+  ready.filter((a) => a.mediaType === 'video').forEach((v) => parts.push({ type: 'video', media: { src: v.url, poster: v.thumbnailUrl || undefined } }));
+  const images = ready.filter((a) => a.mediaType === 'image');
+  if (images.length) {
+    parts.push({ type: 'picture', media: { images: images.map((i) => ({ src: i.url, w: i.width || 1200, h: i.height || 900 })) } });
+  }
+  ready.filter((a) => a.mediaType === 'document').forEach((d) => parts.push({ type: 'script', media: { src: d.url, kind: docKind(d), name: d.fileName } }));
+  const [first, ...more] = parts;
+  return {
+    id: dto.id,
+    api: true,
+    creator: toUser(dto.author),
+    type: first?.type || 'text',
+    title: firstLine(dto.caption) || (first ? { video: 'Video', picture: 'Picture', script: 'Script' }[first.type] : 'Post'),
+    text: dto.caption || '',
+    media: first?.media || null,
+    more,
+    processing: atts.length > ready.length, // some attachment has no URL yet (still being processed)
+    visibility: dto.visibility,
+    likes: dto.likesCount,
+    comments: dto.commentsCount,
+    shares: dto.sharesCount,
+    liked: !!dto.isLiked,
+    saved: !!dto.isSaved,
+    isMine: !!dto.isMine,
+    createdAt: new Date(dto.createdAt).getTime(),
+  };
+}
+
+/** CommentResponseDto -> comment (no comment likes in the API, so likes stay 0) */
+export function toComment(dto) {
+  return {
+    id: dto.id,
+    who: toUser(dto.user),
+    text: dto.isDeleted ? '[deleted]' : dto.body || '',
+    at: new Date(dto.createdAt).getTime(),
+    likes: 0,
+    liked: false,
+    replies: [],
+    repliesCount: dto.repliesCount ?? 0,
+    isMine: !!dto.isMine,
+    isEdited: !!dto.isEdited,
+    isDeleted: !!dto.isDeleted,
+  };
+}
+
+/** ReplyResponseDto -> reply */
+export function toReply(dto) {
+  return {
+    id: dto.id,
+    who: toUser(dto.user),
+    text: dto.body,
+    at: new Date(dto.createdAt).getTime(),
+    likes: 0,
+    liked: false,
+    isMine: !!dto.isMine,
+    isEdited: !!dto.isEdited,
+  };
+}

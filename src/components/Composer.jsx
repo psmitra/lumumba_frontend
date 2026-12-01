@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
 import Icon, { Avatar } from './Icon';
 import MentionField from './Mention';
 import { directory } from '../data/mock';
@@ -42,8 +41,6 @@ export default function Composer({ onPosted }) {
   const app = useApp();
   const [visibility, setVisibility] = useState('public');
   const [busy, setBusy] = useState(null); // upload progress while publishing: { i, n, p }
-  const nav = useNavigate();
-  const loc = useLocation();
   const { text, kind, items } = app.draft;
   const patch = (p) => app.setDraft((d) => ({ ...d, ...p }));
   const [open, setOpen] = useState(items.length > 0 || !!text);
@@ -93,7 +90,6 @@ export default function Composer({ onPosted }) {
   };
 
   const remove = (id) => app.setDraft((d) => ({ ...d, items: d.items.filter((i) => i.id !== id) }));
-  const edit = (id) => nav(`/edit/${id}`, { state: { from: loc.pathname } });
 
   const reset = () => {
     app.setDraft({ text: '', kind: null, items: [] });
@@ -188,10 +184,8 @@ export default function Composer({ onPosted }) {
         <div className={`prev prev-${Math.min(items.length, 3)}`}>
           {items.map((i) => (
             <div key={i.id} className="prev-i">
-              <img src={i.url} alt="" onClick={() => edit(i.id)} />
-              {i.edited && <span className="prev-badge">Edited</span>}
+              <img src={i.url} alt="" />
               <div className="prev-act">
-                <button onClick={() => edit(i.id)}>Edit photo</button>
                 <button className="icon-btn" onClick={() => remove(i.id)} aria-label="Remove">
                   <Icon name="close" size={16} />
                 </button>
@@ -203,10 +197,6 @@ export default function Composer({ onPosted }) {
       {items.length > 0 && kind === 'video' && (
         <div className="prev-video">
           <video src={items[0].url} controls preload="metadata" />
-          {items[0].edited && <span className="prev-badge">Edited</span>}
-          <button className="prev-edit" onClick={() => edit(items[0].id)}>
-            Edit video
-          </button>
           <button className="icon-btn prev-x" onClick={() => remove(items[0].id)} aria-label="Remove">
             <Icon name="close" size={18} />
           </button>

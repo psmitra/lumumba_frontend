@@ -52,11 +52,20 @@ export default function DocSlider({ src, kind, name }) {
   useEffect(() => {
     if (!count) return;
     let task;
+    let stale = false; // this page is no longer wanted: stop touching the canvas
+    let run = 0; // only the newest draw may render; a canvas must never have two renders at once
     const draw = async () => {
+      const me = ++run;
       const w = box.current.clientWidth;
       const h = box.current.clientHeight;
       if (kind === 'pdf') {
         const pg = await pdfRef.current.getPage(page);
+        if (task) {
+          task.cancel();
+          await task.promise.catch(() => {}); // wait until the old render has really stopped
+          task = null;
+        }
+        if (stale || me !== run) return;
         const v1 = pg.getViewport({ scale: 1 });
         const scale = Math.min(w / v1.width, h / v1.height);
         const dpr = window.devicePixelRatio || 1;
@@ -66,8 +75,10 @@ export default function DocSlider({ src, kind, name }) {
         c.height = vp.height;
         c.style.width = `${vp.width / dpr}px`;
         c.style.height = `${vp.height / dpr}px`;
-        task = pg.render({ canvasContext: c.getContext('2d'), viewport: vp });
-        await task.promise.catch(() => {});
+        const t = pg.render({ canvasContext: c.getContext('2d'), viewport: vp });
+        task = t;
+        await t.promise.catch(() => {});
+        if (task === t) task = null;
       } else {
         const wrap = docxHost.current.querySelector('.docx-wrapper');
         const secs = [...wrap.querySelectorAll('section.docx')];
@@ -82,7 +93,7 @@ export default function DocSlider({ src, kind, name }) {
     draw();
     const ro = new ResizeObserver(draw);
     ro.observe(box.current);
-    return () => (task?.cancel?.(), ro.disconnect());
+    return () => ((stale = true), task?.cancel?.(), ro.disconnect());
   }, [page, count, kind]);
 
   const go = (d) => setPage((p) => Math.min(count, Math.max(1, p + d)));

@@ -21,7 +21,7 @@ input, textarea { font: inherit; color: inherit; }
 .small { font-size: 12px; }
 
 /* top bar */
-.topbar { position: sticky; top: 0; z-index: 50; height: 60px; display: flex; align-items: center; gap: 16px; padding: 0 20px; background: linear-gradient(90deg, var(--navy), var(--navy2)); color: #fff; }
+.topbar { position: sticky; top: 0; z-index: 50; height: 60px; display: flex; align-items: center; gap: 16px; padding: 0 20px; background: #0c2b58; color: #fff; }
 .brand { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 800; width: 220px; }
 .brand b { color: var(--yellow); }
 .search { position: relative; flex: 1; max-width: 560px; margin: 0 auto; }
@@ -48,6 +48,7 @@ input, textarea { font: inherit; color: inherit; }
 .nav-i:hover { background: #e1e8f5; }
 .nav-i.active { background: var(--blue); color: #fff; }
 .nav-i.brandlink { padding: 8px 10px; }
+.nav-i.brandlink.active { background: #dbe5f7; } /* light highlight: the logos have dark text */
 .brandlink img { height: 38px; max-width: 100%; object-fit: contain; object-position: left; }
 .tag { margin-top: 70px; padding: 0 10px; color: var(--muted); }
 .tag small { letter-spacing: 2px; font-size: 10px; }
@@ -249,7 +250,7 @@ input, textarea { font: inherit; color: inherit; }
 /* full-page photo editor */
 .prev-badge { position: absolute; left: 8px; top: 8px; background: var(--yellow); color: #3a2a00; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 8px; }
 .edp { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
-.edp-head { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px; background: linear-gradient(90deg, var(--navy), var(--navy2)); color: #fff; flex: none; }
+.edp-head { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px; background: #0c2b58; color: #fff; flex: none; }
 .edp-back { display: inline-flex; align-items: center; gap: 4px; color: #fff; font-weight: 600; padding: 6px 10px; border-radius: 8px; }
 .edp-back:hover { background: rgba(255,255,255,.12); }
 .edp-reset { background: rgba(255,255,255,.14); color: #fff; }

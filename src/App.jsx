@@ -1,13 +1,11 @@
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
-import EditPhoto from './pages/EditPhoto';
 import { NotificationsPage } from './components/Notifications';
 import { Brand, CreatorPage, Home, Pictures, PostPage, Scripts, Search, Subscriptions, Videos } from './pages/Pages';
 
 export default function App() {
   return (
     <Routes>
-      <Route path="edit/:id" element={<EditPhoto />} />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="videos" element={<Videos />} />

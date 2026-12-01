@@ -2,7 +2,7 @@ import { checkActivity, loadSavedNotifications, saveNotifications } from './api/
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { USE_API } from './api/config';
 import * as api from './api/services';
-import { useAuth } from './auth';
+import { GUEST, useAuth } from './auth';
 import { ME, creators, makePost, people } from './data/mock';
 import { indexPost } from './services/search';
 
@@ -38,7 +38,8 @@ function seedNotifications() {
 }
 
 export function AppProvider({ children }) {
-  const { me } = useAuth();
+  const { me: signedIn, isGuest, ask } = useAuth();
+  const me = signedIn || GUEST; // a guest browses with a stand-in profile; acting asks them to sign in
   const [subs, setSubs] = useState(USE_API ? [] : ['c1', 'c3', 'c7']);
   const [subProfiles, setSubProfiles] = useState([]); // people I follow (API mode)
   const [savedState, setSavedState] = useState({}); // post id -> saved, set when the user toggles
@@ -58,7 +59,7 @@ export function AppProvider({ children }) {
 
   // API mode: who I follow and my Shortlist
   useEffect(() => {
-    if (!USE_API || !me) return;
+    if (!USE_API || isGuest) return;
     let dead = false;
     api.loadAllFollowing(me.id).then((list) => !dead && (setSubProfiles(list), setSubs(list.map((u) => u.id)))).catch(() => {});
     api.loadBookmarks().then((r) => !dead && setShortlist(r.items)).catch(() => {});
@@ -69,7 +70,7 @@ export function AppProvider({ children }) {
 
   // API mode: notifications are worked out from changes on my posts (see api/notifier.js); kept across reloads
   useEffect(() => {
-    if (!USE_API || !me) return;
+    if (!USE_API || isGuest) return;
     let dead = false;
     setNotifs(loadSavedNotifications(me.id));
     const poll = async () => {
@@ -92,7 +93,7 @@ export function AppProvider({ children }) {
     };
   }, [me?.id]); // eslint-disable-line
   useEffect(() => {
-    if (USE_API && me) saveNotifications(me.id, notifs);
+    if (USE_API && !isGuest) saveNotifications(me.id, notifs);
   }, [notifs, me?.id]); // eslint-disable-line
 
   const pushNotification = useCallback(
@@ -115,7 +116,10 @@ export function AppProvider({ children }) {
       subs,
       subProfiles,
       isSub: (id) => subs.includes(id),
+      isGuest,
+      ask,
       toggleSub: (c) => {
+        if (!ask('subscribe to creators')) return;
         const on = subs.includes(c.id);
         const apply = (follow) => {
           setSubs((s) => (follow ? [...s.filter((x) => x !== c.id), c.id] : s.filter((x) => x !== c.id)));
@@ -128,6 +132,7 @@ export function AppProvider({ children }) {
       shortlist,
       inShortlist: (id, fallback = false) => (id in savedState ? savedState[id] : shortlist.some((p) => p.id === id) || !!fallback),
       toggleShortlist: (p) => {
+        if (!ask('save posts to your shortlist')) return;
         const on = p.id in savedState ? savedState[p.id] : shortlist.some((x) => x.id === p.id) || !!p.saved;
         const apply = (save) => {
           setSavedState((m) => ({ ...m, [p.id]: save }));
@@ -153,6 +158,7 @@ export function AppProvider({ children }) {
       liked,
       // takes the post (the API needs to know its current state); a bare id still works in demo mode
       toggleLike: (post) => {
+        if (!ask('like posts')) return;
         const p = typeof post === 'object' ? post : { id: post };
         const cur = p.id in liked ? liked[p.id] : !!p.liked;
         setLiked((l) => ({ ...l, [p.id]: !cur }));
@@ -168,7 +174,7 @@ export function AppProvider({ children }) {
       markRead: (id) => setNotifs((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n))),
       markAllRead: () => setNotifs((l) => l.map((n) => ({ ...n, read: true }))),
     }),
-    [me, subs, subProfiles, savedState, shortlist, myPosts, liked, toast, notify, draft, notifs, incoming, pushNotification],
+    [me, isGuest, ask, subs, subProfiles, savedState, shortlist, myPosts, liked, toast, notify, draft, notifs, incoming, pushNotification],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

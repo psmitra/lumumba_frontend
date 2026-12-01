@@ -45,7 +45,7 @@ export default function Composer({ onPosted }) {
   const patch = (p) => app.setDraft((d) => ({ ...d, ...p }));
   const [open, setOpen] = useState(items.length > 0 || !!text);
   const input = useRef(null);
-  const authors = useKnownAuthors({ fetch: true });
+  const authors = useKnownAuthors({ fetch: !app.isGuest });
   const mentionUsers = USE_API ? [...new Map([...app.subProfiles, ...authors].filter((u) => u.id !== app.me.id).map((u) => [u.id, u])).values()] : directory;
 
   const pick = (k) => {
@@ -156,6 +156,19 @@ export default function Composer({ onPosted }) {
     app.setDraft({ text: '', kind: null, items: [] }); // blob urls stay alive: the post uses them
     setOpen(false);
   };
+
+  if (app.isGuest) {
+    return (
+      <div className="card composer">
+        <div className="composer-top">
+          <Avatar who={app.me} size={40} />
+          <button className="btn btn-blue" onClick={() => app.ask('create a post')}>
+            Sign in to create a post
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

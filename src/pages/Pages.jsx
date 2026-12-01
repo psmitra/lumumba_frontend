@@ -5,7 +5,7 @@ import Composer from '../components/Composer';
 import PostCard from '../components/PostCard';
 import Icon, { Avatar } from '../components/Icon';
 import { useApp } from '../store';
-import { USE_API } from '../api/config';
+import { GUEST_PREVIEW, USE_API } from '../api/config';
 import * as api from '../api/services';
 import { creators, fetchPosts, findUser, getPostById } from '../data/mock';
 import { searchPosts, searchCreators, searchEngine } from '../services/search';
@@ -13,7 +13,21 @@ import { searchPosts, searchCreators, searchEngine } from '../services/search';
 function TypedFeed({ type, title, composer = true }) {
   const { myPosts } = useApp();
   const loader = useMemo(
-    () => (USE_API ? (cursor) => api.loadFeed(type === 'all' ? 'home' : type, { cursor }) : (cursor) => fetchPosts({ type, cursor })),
+    () =>
+      USE_API
+        ? async (cursor) => {
+            try {
+              return await api.loadFeed(type === 'all' ? 'home' : type, { cursor });
+            } catch (e) {
+              if (GUEST_PREVIEW && e.status === 401) {
+                // signed-out visitor and the API wants a token: show sample posts (marked so actions ask to sign in)
+                const r = await fetchPosts({ type, cursor });
+                return { ...r, items: r.items.map((p) => ({ ...p, preview: true })) };
+              }
+              throw e;
+            }
+          }
+        : (cursor) => fetchPosts({ type, cursor }),
     [type],
   );
   const mine = myPosts.filter((p) => type === 'all' || p.type === type);

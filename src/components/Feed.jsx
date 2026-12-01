@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PostCard from './PostCard';
+import { useAuth } from '../auth';
 
 function Skeleton() {
   return (
@@ -26,6 +27,7 @@ export default function Feed({ loader, prepend = [], filter, empty = 'Nothing he
   const [more, setMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const { goLogin } = useAuth();
   const sentinel = useRef(null);
   const busy = useRef(false);
 
@@ -48,7 +50,7 @@ export default function Feed({ loader, prepend = [], filter, empty = 'Nothing he
         setItems([]);
         setCursor(0);
         setMore(true);
-      } else setError(true);
+      } else setError(e.status === 401 ? 'login' : true);
     } finally {
       busy.current = false;
       setLoading(false);
@@ -78,11 +80,22 @@ export default function Feed({ loader, prepend = [], filter, empty = 'Nothing he
         </>
       )}
       {error && (
-        <div className="card center">
-          <p>Could not load posts.</p>
-          <button className="btn btn-blue" onClick={load}>
-            Retry
-          </button>
+        <div className="card center pad-card feed-msg">
+          {error === 'login' ? (
+            <>
+              <p>Sign in to see posts.</p>
+              <button className="btn btn-yellow" onClick={goLogin}>
+                Sign in with GhanaWorks
+              </button>
+            </>
+          ) : (
+            <>
+              <p>Could not load posts.</p>
+              <button className="btn btn-blue" onClick={load}>
+                Retry
+              </button>
+            </>
+          )}
         </div>
       )}
       {!loading && !error && !more && (

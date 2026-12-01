@@ -72,8 +72,8 @@ function SearchBox() {
 }
 
 function Topbar() {
-  const { me } = useApp();
-  const { logout } = useAuth();
+  const { me, isGuest } = useApp();
+  const { logout, goLogin } = useAuth();
   return (
     <header className="topbar">
       <Link to="/" className="brand">
@@ -81,14 +81,22 @@ function Topbar() {
       </Link>
       <SearchBox />
       <div className="top-r">
-        <NotificationBell />
-        <Link to="/creator/me" className="me">
-          <Avatar who={me} size={34} /> <span className="hide-sm">My Profile</span>
-        </Link>
-        {USE_API && (
-          <button className="icon-btn light" title="Log out" aria-label="Log out" onClick={logout}>
-            <Icon name="logout" size={18} />
+        {isGuest ? (
+          <button className="btn btn-yellow" onClick={goLogin}>
+            Sign in
           </button>
+        ) : (
+          <>
+            <NotificationBell />
+            <Link to="/creator/me" className="me">
+              <Avatar who={me} size={34} /> <span className="hide-sm">My Profile</span>
+            </Link>
+            {USE_API && (
+              <button className="icon-btn light" title="Log out" aria-label="Log out" onClick={logout}>
+                <Icon name="logout" size={18} />
+              </button>
+            )}
+          </>
         )}
       </div>
     </header>

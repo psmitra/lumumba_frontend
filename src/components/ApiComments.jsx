@@ -10,6 +10,7 @@ import { useApp } from '../store';
  */
 export default function ApiComments({ post, me, focusTick, onDelta }) {
   const app = useApp();
+  const { isGuest, ask } = app;
   const [list, setList] = useState([]);
   const [page, setPage] = useState({ next: null, hasMore: false, loading: true });
   const [rep, setRep] = useState({}); // comment id -> { items, next, hasMore, open, loading }
@@ -140,7 +141,7 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
             me={me}
             users={users}
             noLike
-            onReply={() => setReplyTo({ cid: c.id, name: c.who.name, tick: Date.now() })}
+            onReply={() => ask('reply to comments') && setReplyTo({ cid: c.id, name: c.who.name, tick: Date.now() })}
             onEdit={() => setEditing(c.id)}
             onDelete={() => delTop(c)}
           />
@@ -163,7 +164,7 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
                   users={users}
                   isReply
                   noLike
-                  onReply={() => setReplyTo({ cid: c.id, name: x.who.name, tick: Date.now() })}
+                  onReply={() => ask('reply to comments') && setReplyTo({ cid: c.id, name: x.who.name, tick: Date.now() })}
                   onEdit={() => setEditing(x.id)}
                   onDelete={() => delRep(c.id, x)}
                 />
@@ -201,7 +202,13 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
           View more comments
         </button>
       )}
-      <CommentBox me={me} users={users} placeholder="Write a comment..." onSend={addTop} tick={focusTick} autoFocus={focusTick > 0} />
+      {isGuest ? (
+        <button className="btn btn-blue" onClick={() => ask('comment')}>
+          Sign in to comment
+        </button>
+      ) : (
+        <CommentBox me={me} users={users} placeholder="Write a comment..." onSend={addTop} tick={focusTick} autoFocus={focusTick > 0} />
+      )}
     </div>
   );
 }

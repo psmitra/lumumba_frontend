@@ -223,7 +223,12 @@ export default function PostCard({ post, focus }) {
   const [focusTick, setFocusTick] = useState(0);
   const [cmtOpen, setCmtOpen] = useState(!!focus?.id); // comments stay hidden until the user asks for them
   const [seen, setSeen] = useState(!!focus?.id); // once opened, stay mounted so added comments survive a collapse
-  const openComments = () => (setSeen(true), setCmtOpen(true), setFocusTick((t) => t + 1));
+  const openComments = () => {
+    if (post.preview) return app.ask('see and write comments');
+    setSeen(true);
+    setCmtOpen(true);
+    setFocusTick((t) => t + 1);
+  };
   const isMine = post.isMine ?? creator.id === app.me.id;
   const liked = post.id in app.liked ? !!app.liked[post.id] : !!post.liked;
   const saved = app.inShortlist(post.id, post.saved);
@@ -358,10 +363,10 @@ export default function PostCard({ post, focus }) {
       {post.processing && <p className="muted small" style={{ padding: '8px 14px' }}>Some media is still being processed and will appear shortly.</p>}
 
       <div className="post-stats muted">
-        <button className="stat-link" onClick={() => setLikesOpen(true)}>
+        <button className="stat-link" onClick={() => (post.preview ? app.ask('see who liked') : setLikesOpen(true))}>
           <Icon name="heart" size={14} fill /> {post.likes + (liked ? 1 : 0) - (post.liked ? 1 : 0)} likes
         </button>
-        <button className="stat-link" onClick={() => (setSeen(true), setCmtOpen((o) => !o))}>
+        <button className="stat-link" onClick={() => (post.preview ? app.ask('see comments') : (setSeen(true), setCmtOpen((o) => !o)))}>
           {post.comments + extra} comments
         </button>
       </div>
@@ -373,7 +378,7 @@ export default function PostCard({ post, focus }) {
           <Icon name="comment" size={18} /> Comment
         </button>
         <div className="share-wrap">
-          <button onClick={() => setShareOpen((o) => !o)}>
+          <button onClick={() => app.ask('share posts') && setShareOpen((o) => !o)}>
             <Icon name="share" size={18} /> Share
           </button>
           {shareOpen && <SharePop url={url} postId={post.id} title={post.title} notify={app.notify} onClose={() => setShareOpen(false)} />}

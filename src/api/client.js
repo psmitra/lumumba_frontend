@@ -78,12 +78,13 @@ export async function request(path, { method = 'GET', query, body, credentials, 
   });
 
   if (res.status === 401 && retry) {
+    const hadToken = !!accessToken;
     try {
       await refreshAccessToken();
     } catch {
       accessToken = null;
-      onAuthLost();
-      throw new ApiError(401, 'UNAUTHORIZED', 'Your session has expired. Please sign in again.');
+      if (hadToken) onAuthLost();
+      throw new ApiError(401, 'UNAUTHORIZED', hadToken ? 'Your session has expired. Please sign in again.' : 'Please sign in to see this.');
     }
     return request(path, { method, query, body, credentials, retry: false });
   }

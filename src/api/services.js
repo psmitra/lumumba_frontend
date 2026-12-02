@@ -116,4 +116,11 @@ export async function loadBookmarks({ cursor, limit = 50 } = {}) {
 
 /* ---------------- shares ---------------- */
 export const shareLink = async (id) => (await request(`/posts/${id}/share-link`)).data.shareUrl;
-export const recordShare = async (id, shareType) => (await request(`/posts/${id}/shares`, { method: 'POST', body: { shareType } })).data;
+/** shareType: 'copy_link' | 'external' | 'internal' (internal needs recipientUserId). Returns { shareUrl, sharesCount, ... }. */
+export const recordShare = async (id, shareType, recipientUserId) =>
+  (await request(`/posts/${id}/shares`, { method: 'POST', body: recipientUserId ? { shareType, recipientUserId } : { shareType } })).data;
+/** People whose name starts with `q` (for "send to a user"). */
+export async function searchUsers(q) {
+  const { data } = await request('/search/users', { query: { q, limit: 8 } });
+  return data.filter((x) => !x.isMe).map((x) => toUser(x.user));
+}

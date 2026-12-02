@@ -158,13 +158,31 @@ function LikesModal({ post, liked, me, onClose }) {
   );
 }
 
-function SharePop({ url: fallbackUrl, postId, title, onClose, notify }) {
+function SharePop({ url: fallbackUrl, postId, title, onClose, notify, people = [], onCount }) {
   const enc = encodeURIComponent;
   const [url, setUrl] = useState(fallbackUrl);
+  const [pick, setPick] = useState(false); // choosing a Lumumba user to send the post to
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState([]);
+  useEffect(() => {
+    if (!pick || !q.trim()) return setFound([]);
+    const t = setTimeout(() => api.searchUsers(q.trim()).then(setFound).catch(() => setFound([])), 250);
+    return () => clearTimeout(t);
+  }, [pick, q]);
   useEffect(() => {
     if (USE_API) api.shareLink(postId).then(setUrl).catch(() => {});
   }, [postId]);
-  const record = (type) => USE_API && api.recordShare(postId, type).catch(() => {});
+  const record = (type) => USE_API && api.recordShare(postId, type).then((r) => r?.sharesCount != null && onCount?.(r.sharesCount)).catch(() => {});
+  const sendTo = (u) => {
+    api
+      .recordShare(postId, 'internal', u.id)
+      .then((r) => {
+        if (r?.sharesCount != null) onCount?.(r.sharesCount);
+        notify(`Sent to ${u.name}`);
+      })
+      .catch((e) => notify(e.message || 'Could not send the post'));
+    onClose();
+  };
   const copy = async () => {
     record('copy_link');
     try {
@@ -182,8 +200,28 @@ function SharePop({ url: fallbackUrl, postId, title, onClose, notify }) {
     } catch {}
     onClose();
   };
+  if (pick) {
+    const list = q.trim() ? found : people.slice(0, 8);
+    return (
+      <div className="share-pop">
+        <input className="share-q" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a person..." />
+        {list.map((u) => (
+          <button key={u.id} onClick={() => sendTo(u)}>
+            <Avatar who={u} size={22} /> {u.name}
+          </button>
+        ))}
+        {!list.length && <span className="muted small share-empty">{q.trim() ? 'No one found' : 'Type a name to search'}</span>}
+        <button onClick={() => setPick(false)}>Back</button>
+      </div>
+    );
+  }
   return (
     <div className="share-pop">
+      {USE_API && (
+        <button onClick={() => setPick(true)}>
+          <Icon name="users" size={16} /> Send to a person
+        </button>
+      )}
       <button onClick={copy}>
         <Icon name="doc" size={16} /> Copy link
       </button>
@@ -242,6 +280,7 @@ export default function PostCard({ post, focus }) {
   const caption = textOv ?? post.text;
 
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareCount, setShareCount] = useState(post.shares || 0);
   const [likesOpen, setLikesOpen] = useState(false);
   const url = `${location.origin}/post/${post.id}`;
 
@@ -378,9 +417,9 @@ export default function PostCard({ post, focus }) {
         </button>
         <div className="share-wrap">
           <button onClick={() => app.ask('share posts') && setShareOpen((o) => !o)}>
-            <Icon name="share" size={18} /> Share
+            <Icon name="share" size={18} /> Share{shareCount > 0 ? ` · ${shareCount}` : ''}
           </button>
-          {shareOpen && <SharePop url={url} postId={post.id} title={post.title} notify={app.notify} onClose={() => setShareOpen(false)} />}
+          {shareOpen && <SharePop url={url} postId={post.id} title={post.title} notify={app.notify} people={app.subProfiles} onCount={setShareCount} onClose={() => setShareOpen(false)} />}
         </div>
         {post.media && (
           <button onClick={download}>

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { USE_API } from './api/config';
 import { setAuthLostHandler } from './api/client';
 import { auth } from './api/services';
@@ -119,7 +119,8 @@ export function AuthProvider({ children }) {
 
 /** Shows a loading state while the session is checked; after that the app opens, signed in or not. */
 export function AuthGate({ children }) {
-  const { status, error } = useAuth();
+  const { status, error, isGuest } = useAuth();
+  const { pathname } = useLocation();
   if (status === 'loading') {
     return (
       <div className="login">
@@ -129,6 +130,11 @@ export function AuthGate({ children }) {
         </div>
       </div>
     );
+  }
+  // not a public site: without a session only the login page opens
+  if (isGuest && !pathname.startsWith('/login')) {
+    rememberPage();
+    return <Navigate to="/login" replace />;
   }
   return (
     <>
@@ -148,13 +154,10 @@ export function LoginPage() {
       <div className="login-card">
         <img src="/brand/lumumba.png" alt="Lumumba" />
         <h1>{state?.why ? `Sign in to ${state.why}` : 'Welcome to Lumumba'}</h1>
-        <p className="muted">Connect, create, explore. Sign in with your Atataabatum account to continue.</p>
+        <p className="muted">Connect, create, explore. Continue with your Atataabatum account.</p>
         <button className="btn btn-yellow login-btn" onClick={login}>
-          Sign in with Atataabatum
+          Continue with Atataabatum
         </button>
-        <Link to="/" className="login-skip">
-          Continue browsing
-        </Link>
       </div>
     </div>
   );

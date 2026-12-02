@@ -28,6 +28,8 @@ export async function loadFeed(kind, { cursor, limit = 6 } = {}) {
 export async function loadUserPosts(userId, { cursor, limit = 6 } = {}) {
   return page(await request('/posts', { query: { userId, cursor: cursor || undefined, limit } }), toPost);
 }
+/** A user's profile page (name, avatar, bio). */
+export const getUser = async (userId) => toUser((await request(`/users/${userId}`)).data);
 export const getPost = async (id) => toPost((await request(`/posts/${id}`)).data);
 export const createPost = async (body) => toPost((await request('/posts', { method: 'POST', body })).data);
 export const editPost = async (id, body) => toPost((await request(`/posts/${id}`, { method: 'PATCH', body })).data);

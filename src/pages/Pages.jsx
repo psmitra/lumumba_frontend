@@ -182,18 +182,21 @@ export function Search() {
 }
 
 export function CreatorPage() {
-  const { id } = useParams();
+  const { id: rawId } = useParams();
   const app = useApp();
+  const id = USE_API && rawId === 'me' ? app.me.id : rawId; // /creator/me is my own profile
   const [apiUser, setApiUser] = useState(null);
   const [stats, setStats] = useState(null);
   useEffect(() => {
     if (!USE_API) return;
     setApiUser(null);
     setStats(null);
-    api.loadUserPosts(id, { limit: 1 }).then((r) => setApiUser(r.items[0]?.creator || null)).catch(() => {});
+    api
+      .getUser(id)
+      .then(setApiUser)
+      .catch(() => api.loadUserPosts(id, { limit: 1 }).then((r) => setApiUser(r.items[0]?.creator || null)).catch(() => {}));
     api.followStats(id).then(setStats).catch(() => {});
   }, [id]);
-  // the API has no profile endpoint yet: the name comes from the user's latest post
   const c = USE_API
     ? id === app.me.id
       ? app.me

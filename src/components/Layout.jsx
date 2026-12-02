@@ -230,6 +230,21 @@ export default function Layout() {
           <Outlet />
         </main>
         <Shortlist />
+        <footer className="mfoot">
+          <div className="mfoot-brands">
+            <NavLink to="/radio">
+              <img src="/brand/biko-radio.png" alt="Biko Radio" />
+            </NavLink>
+            <NavLink to="/tv">
+              <img src="/brand/sankara-tv.png" alt="Sankara Television" />
+            </NavLink>
+          </div>
+          <div className="tag">
+            <small>CONNECT · CREATE · EXPLORE</small>
+            <hr />
+            <em>A more inspired internet together.</em>
+          </div>
+        </footer>
       </div>
       {toast && <div className="toast">{toast.msg}</div>}
     </>

@@ -44,3 +44,6 @@
 [2m10:49:24 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/auth.jsx[22m
 [2m10:49:24 pm[22m [36m[1m[vite][22m[39m [33mhmr invalidate [39m[2m/src/auth.jsx[22m Could not Fast Refresh ("GUEST" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
 [2m10:49:24 pm[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/auth.jsx[22m
+[2m10:54:25 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/PostCard.jsx[22m
+[2m10:54:31 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/PostCard.jsx[22m
+[2m10:54:32 pm[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx[22m

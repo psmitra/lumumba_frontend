@@ -16,6 +16,7 @@ export default function App() {
         <Route path="subscriptions" element={<Subscriptions />} />
         <Route path="search" element={<Search />} />
         <Route path="post/:id" element={<PostPage />} />
+        <Route path="posts/:id" element={<PostPage />} />
         <Route path="creator/:id" element={<CreatorPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route

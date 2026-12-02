@@ -160,7 +160,7 @@ function LikesModal({ post, liked, me, onClose }) {
 
 function SharePop({ url: fallbackUrl, postId, title, onClose, notify, people = [], onCount }) {
   const enc = encodeURIComponent;
-  const [url, setUrl] = useState(fallbackUrl);
+  const url = fallbackUrl;
   const [pick, setPick] = useState(false); // choosing a Lumumba user to send the post to
   const [q, setQ] = useState('');
   const [found, setFound] = useState([]);
@@ -169,9 +169,7 @@ function SharePop({ url: fallbackUrl, postId, title, onClose, notify, people = [
     const t = setTimeout(() => api.searchUsers(q.trim()).then(setFound).catch(() => setFound([])), 250);
     return () => clearTimeout(t);
   }, [pick, q]);
-  useEffect(() => {
-    if (USE_API) api.shareLink(postId).then(setUrl).catch(() => {});
-  }, [postId]);
+  // the link always points at this site (the API's share URL uses another domain / path)
   const record = (type) => USE_API && api.recordShare(postId, type).then((r) => r?.sharesCount != null && onCount?.(r.sharesCount)).catch(() => {});
   const sendTo = (u) => {
     api
@@ -185,12 +183,26 @@ function SharePop({ url: fallbackUrl, postId, title, onClose, notify, people = [
   };
   const copy = async () => {
     record('copy_link');
+    let ok = false;
     try {
       await navigator.clipboard.writeText(url);
-      notify('Link copied');
+      ok = true;
     } catch {
-      notify(url);
+      // clipboard API blocked (http page, permissions): fall back to a hidden textarea
+      const t = document.createElement('textarea');
+      t.value = url;
+      t.style.position = 'fixed';
+      t.style.opacity = '0';
+      document.body.appendChild(t);
+      t.select();
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      t.remove();
     }
+    notify(ok ? 'Link copied' : url);
     onClose();
   };
   const native = async () => {
@@ -282,7 +294,7 @@ export default function PostCard({ post, focus }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [shareCount, setShareCount] = useState(post.shares || 0);
   const [likesOpen, setLikesOpen] = useState(false);
-  const url = `${location.origin}/post/${post.id}`;
+  const url = `${location.origin}/posts/${post.id}`; // same shape as the API share link
 
   const saveCaption = async () => {
     try {

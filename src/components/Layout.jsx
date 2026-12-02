@@ -13,6 +13,8 @@ function SearchBox() {
   const [sp] = useSearchParams();
   const [q, setQ] = useState(loc.pathname === '/search' ? sp.get('q') || '' : '');
   const [open, setOpen] = useState(false);
+  const [show, setShow] = useState(false); // phone: the search box opens from the icon
+  const inp = useRef(null);
   const [sug, setSug] = useState({ posts: [], people: [] });
   const wrap = useRef(null);
   const { myPosts } = useApp();
@@ -36,25 +38,41 @@ function SearchBox() {
     e?.preventDefault();
     if (!q.trim()) return;
     setOpen(false);
+    setShow(false);
     nav(`/search?q=${encodeURIComponent(q.trim())}`);
   };
 
   return (
-    <div className="search" ref={wrap}>
+    <div className={`search ${show ? 'show' : ''}`} ref={wrap}>
+      <button
+        type="button"
+        className="icon-btn light search-ico"
+        aria-label="Search"
+        onClick={() => {
+          setShow(true);
+          setTimeout(() => inp.current?.focus(), 0);
+        }}
+      >
+        <Icon name="search" size={22} />
+      </button>
       <form onSubmit={go}>
         <Icon name="search" size={18} />
         <input
+          ref={inp}
           value={q}
           placeholder="Search videos, pictures, creators and more..."
           onChange={(e) => (setQ(e.target.value), setOpen(true))}
           onFocus={() => setOpen(true)}
         />
       </form>
+      <button type="button" className="icon-btn light search-x" aria-label="Close search" onClick={() => (setShow(false), setOpen(false))}>
+        <Icon name="close" size={20} />
+      </button>
       {open && q.trim() && (sug.posts.length > 0 || sug.people.length > 0) && (
         <div className="sug">
           {sug.people.map((c) => (
             <Link key={c.id} to={`/search?q=${encodeURIComponent(c.handle)}&type=creators`} onClick={() => setOpen(false)}>
-              <Avatar who={c} size={26} /> {c.name} <small>@{c.handle}</small>
+              <Avatar who={c} size={26} /> {c.name}
             </Link>
           ))}
           {sug.posts.map((p) => (
@@ -89,7 +107,7 @@ function Topbar() {
           <>
             <NotificationBell />
             <Link to="/creator/me" className="me">
-              <Avatar who={me} size={34} /> <span className="hide-sm">My Profile</span>
+              <Avatar who={me} size={34} /> <span className="hide-sm me-name">{me.name}</span>
             </Link>
             {USE_API && (
               <button className="icon-btn light" title="Log out" aria-label="Log out" onClick={logout}>

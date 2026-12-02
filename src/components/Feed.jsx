@@ -27,11 +27,12 @@ export default function Feed({ loader, prepend = [], filter, empty = 'Nothing he
   const [more, setMore] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const { goLogin } = useAuth();
+  const { goLogin, isGuest } = useAuth();
   const sentinel = useRef(null);
   const busy = useRef(false);
 
   const load = useCallback(async () => {
+    if (isGuest) return setError('login'); // posts are only shown to signed-in users
     if (busy.current) return;
     busy.current = true;
     setLoading(true);
@@ -55,7 +56,7 @@ export default function Feed({ loader, prepend = [], filter, empty = 'Nothing he
       busy.current = false;
       setLoading(false);
     }
-  }, [loader, cursor]);
+  }, [loader, cursor, isGuest]);
 
   // observer is recreated after each page so a still-visible sentinel keeps loading
   useEffect(() => {
@@ -83,9 +84,9 @@ export default function Feed({ loader, prepend = [], filter, empty = 'Nothing he
         <div className="card center pad-card feed-msg">
           {error === 'login' ? (
             <>
-              <p>Sign in to see posts.</p>
+              <p>To see posts, please login.</p>
               <button className="btn btn-yellow" onClick={goLogin}>
-                Sign in with GhanaWorks
+                Sign in with Atataabatum
               </button>
             </>
           ) : (

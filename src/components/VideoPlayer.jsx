@@ -180,7 +180,6 @@ export default function VideoPlayer({ src, poster, handle = 'lumumba', sources }
         <LogoMark size={26} />
         <span>
           Lumu<b>mba</b>
-          <small>@{handle}</small>
         </span>
       </div>
       <button

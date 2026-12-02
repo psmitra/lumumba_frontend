@@ -142,7 +142,6 @@ function LikesModal({ post, liked, me, onClose }) {
               <Avatar who={p} size={40} />
               <div className="grow">
                 <b>{p.name}</b>
-                <div className="muted small">@{p.handle}</div>
               </div>
             </div>
           ))}
@@ -301,7 +300,7 @@ export default function PostCard({ post, focus }) {
             {creator.name}
           </Link>
           <span className="muted">
-            @{creator.handle} · {ago(post.createdAt)}
+            {ago(post.createdAt)}
           </span>
         </div>
         {!isMine && (

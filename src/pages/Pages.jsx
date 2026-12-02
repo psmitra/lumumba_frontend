@@ -53,7 +53,6 @@ function CreatorRow({ c }) {
       <Avatar who={c} size={48} />
       <div className="grow">
         <b>{c.name}</b>
-        <div className="muted">@{c.handle}</div>
       </div>
       <button className={`btn ${on ? 'btn-ghost' : 'btn-blue'}`} onClick={() => app.toggleSub(c)}>
         {on ? 'Unsubscribe' : 'Subscribe'}
@@ -214,8 +213,7 @@ export function CreatorPage() {
         <Avatar who={c} size={72} />
         <div className="grow">
           <h2 className="page-title" style={{ margin: 0 }}>{c.name}</h2>
-          <div className="muted">@{c.handle}</div>
-          {stats && (
+            {stats && (
             <div className="muted small">
               {stats.followersCount} followers · {stats.followingCount} following
             </div>

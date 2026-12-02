@@ -13,7 +13,7 @@ export const GUEST = { id: 'guest', name: 'Guest', handle: 'guest', color: '#647
 
 const authError = () => new URLSearchParams(window.location.search).get('auth_error');
 
-// where to come back to after the GhanaWorks round trip
+// where to come back to after the Atataabatum round trip
 const RETURN = 'lumumba.return';
 const rememberPage = () => {
   if (window.location.pathname.startsWith('/login')) return; // keep the page the user came from
@@ -35,7 +35,7 @@ const takeReturn = () => {
 
 /**
  * Without VITE_API_URL the demo user is signed in. With it, the feed opens for everyone; signing in
- * (GhanaWorks SSO) is only asked for when someone likes, comments, shares, follows or posts.
+ * (Atataabatum SSO) is only asked for when someone likes, comments, shares, follows or posts.
  * The refresh cookie is exchanged for an access token held in memory.
  */
 export function AuthProvider({ children }) {
@@ -148,9 +148,9 @@ export function LoginPage() {
       <div className="login-card">
         <img src="/brand/lumumba.png" alt="Lumumba" />
         <h1>{state?.why ? `Sign in to ${state.why}` : 'Welcome to Lumumba'}</h1>
-        <p className="muted">Connect, create, explore. Sign in with your GhanaWorks account to continue.</p>
+        <p className="muted">Connect, create, explore. Sign in with your Atataabatum account to continue.</p>
         <button className="btn btn-yellow login-btn" onClick={login}>
-          Sign in with GhanaWorks
+          Sign in with Atataabatum
         </button>
         <Link to="/" className="login-skip">
           Continue browsing

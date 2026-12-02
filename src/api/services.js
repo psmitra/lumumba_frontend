@@ -4,7 +4,7 @@ import { toComment, toMe, toPost, toReply, toUser } from './mappers';
 
 /* ---------------- auth ---------------- */
 export const auth = {
-  /** Browser link: the API redirects to GhanaWorks, then back to FRONTEND_URL. */
+  /** Browser link: the API redirects to Atataabatum, then back to FRONTEND_URL. */
   loginUrl: ({ silent = false } = {}) => `${API_URL}/auth/login${silent ? '?prompt=none' : ''}`,
   refresh: refreshAccessToken,
   me: async () => toMe((await request('/auth/me')).data),

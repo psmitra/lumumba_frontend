@@ -99,7 +99,7 @@ export default function MentionField({
               onMouseDown={(e) => (e.preventDefault(), pick(u))}
               onMouseEnter={() => setIdx(i)}
             >
-              <Avatar who={u} size={24} /> {u.name} <small>@{u.handle}</small>
+              <Avatar who={u} size={24} /> {u.name}
             </button>
           ))}
         </div>

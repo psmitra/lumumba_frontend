@@ -1,13 +1,28 @@
 import { API_URL } from './config';
-import { clearToken, refreshAccessToken, request, upload } from './client';
+import { clearToken, refreshAccessToken, request, setAccessToken, upload } from './client';
 import { toComment, toMe, toPost, toReply, toUser } from './mappers';
 
 /* ---------------- auth ---------------- */
 export const auth = {
-  /** Browser link: the API redirects to Atataabatum, then back to FRONTEND_URL. */
+  /** Browser link: the API redirects to the single sign-on, then back to FRONTEND_URL. */
   loginUrl: ({ silent = false } = {}) => `${API_URL}/auth/login${silent ? '?prompt=none' : ''}`,
   refresh: refreshAccessToken,
   me: async () => toMe((await request('/auth/me')).data),
+  /** Email/username + password. Needs POST /auth/login (see the backend note); returns after the access token is set. */
+  loginPassword: async ({ identifier, password }) => {
+    const { data } = await request('/auth/login', { method: 'POST', body: { identifier, password }, credentials: 'include', retry: false });
+    setAccessToken(data.accessToken);
+  },
+  /** Needs POST /auth/register. Resolves true when the API signs the new user in straight away. */
+  register: async (body) => {
+    const { data } = await request('/auth/register', { method: 'POST', body, credentials: 'include', retry: false });
+    if (data?.accessToken) setAccessToken(data.accessToken);
+    return !!data?.accessToken;
+  },
+  /** Needs POST /auth/forgot-password. */
+  forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, retry: false }),
+  /** Needs POST /auth/reset-password. */
+  resetPassword: ({ token, password }) => request('/auth/reset-password', { method: 'POST', body: { token, password }, retry: false }),
   logout: async () => {
     try {
       await request('/auth/logout', { method: 'POST', credentials: 'include' });
@@ -16,6 +31,10 @@ export const auth = {
     }
   },
 };
+
+/* ---------------- my profile ---------------- */
+/** Needs PATCH /users/me: { displayName, email, phone, countryId, avatarMediaId } (username can't change). */
+export const updateMe = async (body) => toMe((await request('/users/me', { method: 'PATCH', body })).data);
 
 /* ---------------- feeds & posts ---------------- */
 const FEEDS = { home: '/feed/home', latest: '/feed/latest', video: '/feed/videos', picture: '/feed/pictures', script: '/feed/documents' };

@@ -19,7 +19,13 @@ export function toUser(p) {
 
 /** ProfileResponseDto (GET /auth/me) -> the signed-in user */
 export function toMe(p) {
-  return toUser({ ...p, userId: p.externalUserId });
+  return {
+    ...toUser({ ...p, userId: p.externalUserId }),
+    username: p.username || '',
+    email: p.email || '',
+    phone: p.phone || '',
+    countryId: p.countryId != null ? String(p.countryId) : '',
+  };
 }
 
 const docKind = (a) => (a.mimeType === 'application/pdf' || /\.pdf$/i.test(a.fileName) ? 'pdf' : 'docx');

@@ -13,10 +13,10 @@ export const GUEST = { id: 'guest', name: 'Guest', handle: 'guest', color: '#647
 
 const authError = () => new URLSearchParams(window.location.search).get('auth_error');
 
-// where to come back to after the Atataabatum round trip
+// where to come back to after the sign-in round trip
 const RETURN = 'lumumba.return';
 const rememberPage = () => {
-  if (window.location.pathname.startsWith('/login')) return; // keep the page the user came from
+  if (PUBLIC.some((p) => window.location.pathname.startsWith(p))) return; // keep the page the user came from
   try {
     sessionStorage.setItem(RETURN, window.location.pathname + window.location.search);
   } catch {
@@ -35,7 +35,7 @@ const takeReturn = () => {
 
 /**
  * Without VITE_API_URL the demo user is signed in. With it, the feed opens for everyone; signing in
- * (Atataabatum SSO) is only asked for when someone likes, comments, shares, follows or posts.
+ * is only asked for when someone likes, comments, shares, follows or posts.
  * The refresh cookie is exchanged for an access token held in memory.
  */
 export function AuthProvider({ children }) {
@@ -69,6 +69,14 @@ export function AuthProvider({ children }) {
     if (raw) window.history.replaceState(null, '', window.location.pathname);
   }, [raw]);
 
+  /** after a password login / sign-up: load my profile and go back to where I was */
+  const completeLogin = useCallback(async () => {
+    const me = await auth.me();
+    setState({ status: 'authed', me });
+    nav(takeReturn() || '/', { replace: true });
+  }, [nav]);
+  const setMe = useCallback((me) => setState((s) => ({ ...s, me })), []);
+
   const login = useCallback(() => {
     rememberPage();
     window.location.href = auth.loginUrl();
@@ -97,6 +105,8 @@ export function AuthProvider({ children }) {
       error,
       isGuest,
       ask,
+      completeLogin,
+      setMe,
       login,
       goLogin,
       logout: async () => {
@@ -108,7 +118,7 @@ export function AuthProvider({ children }) {
         setState({ status: 'anon', me: null });
       },
     }),
-    [state, error, isGuest, ask, login, goLogin],
+    [state, error, isGuest, ask, completeLogin, setMe, login, goLogin],
   );
   return (
     <Ctx.Provider value={value}>
@@ -117,11 +127,15 @@ export function AuthProvider({ children }) {
   );
 }
 
+/** The only pages a signed-out visitor can open. */
+const PUBLIC = ['/login', '/signup', '/forgot-password', '/reset-password'];
+
 /** Shows a loading state while the session is checked; after that the app opens, signed in or not. */
 export function AuthGate({ children }) {
   const { status, error, isGuest } = useAuth();
   const { pathname } = useLocation();
-  if (status === 'loading') {
+  // the login / sign up pages open straight away: they do not need to wait for the session check
+  if (status === 'loading' && !PUBLIC.some((p) => pathname.startsWith(p))) {
     return (
       <div className="login">
         <div className="login-card">
@@ -132,7 +146,7 @@ export function AuthGate({ children }) {
     );
   }
   // not a public site: without a session only the login page opens
-  if (isGuest && !pathname.startsWith('/login')) {
+  if (isGuest && !PUBLIC.some((p) => pathname.startsWith(p))) {
     rememberPage();
     return <Navigate to="/login" replace />;
   }
@@ -141,24 +155,5 @@ export function AuthGate({ children }) {
       {error && <p className="login-err login-bar">Sign in failed ({error}). Please try again.</p>}
       {children}
     </>
-  );
-}
-
-/** /login: the page a guest is sent to when they try to like, comment, share, follow or post. */
-export function LoginPage() {
-  const { status, login } = useAuth();
-  const { state } = useLocation();
-  if (status === 'authed') return <Navigate to="/" replace />;
-  return (
-    <div className="login">
-      <div className="login-card">
-        <img src="/brand/lumumba.png" alt="Lumumba" />
-        <h1>{state?.why ? `Sign in to ${state.why}` : 'Welcome to Lumumba'}</h1>
-        <p className="muted">Connect, create, explore. Continue with your Atataabatum account.</p>
-        <button className="btn btn-yellow login-btn" onClick={login}>
-          Continue with Atataabatum
-        </button>
-      </div>
-    </div>
   );
 }

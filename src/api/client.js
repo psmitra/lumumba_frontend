@@ -11,6 +11,7 @@ let refreshing = null;
 let onAuthLost = () => {};
 
 export const setAuthLostHandler = (fn) => (onAuthLost = fn);
+export const setAccessToken = (t) => (accessToken = t);
 export const hasToken = () => !!accessToken;
 
 export class ApiError extends Error {
@@ -43,6 +44,7 @@ export function refreshAccessToken() {
     method: 'POST',
     credentials: 'include',
     headers: { 'X-CSRF-Protection': '1' },
+    signal: AbortSignal.timeout(10000), // never leave the app on a spinner if the API is slow
   })
     .then(parse)
     .then(({ data }) => {

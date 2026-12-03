@@ -6,3 +6,4 @@ export const USE_API = !!API_URL;
 // While the API does not serve its feeds to signed-out visitors, show sample posts to guests instead of an empty
 // "sign in" card. Set VITE_GUEST_PREVIEW=true to turn it on. Liking, commenting, sharing etc. still ask them to sign in.
 export const GUEST_PREVIEW = USE_API && import.meta.env.VITE_GUEST_PREVIEW === 'true';
+

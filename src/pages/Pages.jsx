@@ -222,6 +222,11 @@ export function CreatorPage() {
             </div>
           )}
         </div>
+        {self && (
+          <Link to="/settings/profile" className="btn btn-blue auth-link-btn">
+            Edit profile
+          </Link>
+        )}
         {!self && (
           <button
             className={`btn ${app.isSub(c.id) ? 'btn-ghost' : 'btn-blue'}`}

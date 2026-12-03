@@ -86,7 +86,7 @@ export default function Feed({ loader, prepend = [], filter, empty = 'Nothing he
             <>
               <p>To see posts, please login.</p>
               <button className="btn btn-yellow" onClick={goLogin}>
-                Sign in with Atataabatum
+                Log in
               </button>
             </>
           ) : (

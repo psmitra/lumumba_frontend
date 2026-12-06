@@ -435,11 +435,11 @@ export default function PostCard({ post, focus }) {
         </div>
         {post.media && (
           <button onClick={download}>
-            <Icon name="download" size={18} /> <span className="hide-sm">Download with watermark</span>
+            <Icon name="download" size={18} /> <span className="act-lbl">Download with watermark</span>
           </button>
         )}
         <button className={saved ? 'on' : ''} onClick={() => app.toggleShortlist(post)}>
-          <Icon name="bookmark" size={18} fill={saved} /> <span className="hide-sm">Save to shortlist</span>
+          <Icon name="bookmark" size={18} fill={saved} /> <span className="act-lbl">Save to shortlist</span>
         </button>
       </div>
 

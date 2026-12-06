@@ -8,18 +8,18 @@ export const auth = {
   loginUrl: ({ silent = false } = {}) => `${API_URL}/auth/login${silent ? '?prompt=none' : ''}`,
   refresh: refreshAccessToken,
   me: async () => toMe((await request('/auth/me')).data),
-  /** Email/username + password. Needs POST /auth/login (see the backend note); returns after the access token is set. */
-  loginPassword: async ({ identifier, password }) => {
-    const { data } = await request('/auth/login', { method: 'POST', body: { identifier, password }, credentials: 'include', retry: false });
+  /** POST /auth/password-login { email, password } -> data.accessToken (kept in memory; the session cookie is set by the API). */
+  loginPassword: async ({ email, password }) => {
+    const { data } = await request('/auth/password-login', { method: 'POST', body: { email, password }, credentials: 'include', retry: false });
     setAccessToken(data.accessToken);
   },
-  /** Needs POST /auth/register. Resolves true when the API signs the new user in straight away. */
+  /** POST /auth/signup. Resolves true when the API signed the new user in (signedIn + accessToken). */
   register: async (body) => {
-    const { data } = await request('/auth/register', { method: 'POST', body, credentials: 'include', retry: false });
-    if (data?.accessToken) setAccessToken(data.accessToken);
-    return !!data?.accessToken;
+    const { data } = await request('/auth/signup', { method: 'POST', body, credentials: 'include', retry: false });
+    if (data?.signedIn && data.accessToken) setAccessToken(data.accessToken);
+    return !!data?.signedIn;
   },
-  /** Needs POST /auth/forgot-password. */
+  /** No endpoint in the API yet (the Forgot password page shows a message until there is one). */
   forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, retry: false }),
   /** Needs POST /auth/reset-password. */
   resetPassword: ({ token, password }) => request('/auth/reset-password', { method: 'POST', body: { token, password }, retry: false }),
@@ -33,8 +33,10 @@ export const auth = {
 };
 
 /* ---------------- my profile ---------------- */
-/** Needs PATCH /users/me: { displayName, email, phone, countryId, avatarMediaId } (username can't change). */
-export const updateMe = async (body) => toMe((await request('/users/me', { method: 'PATCH', body })).data);
+/** GET /auth/account: name, email, phone, country, state, address as the account keeps them. */
+export const getAccount = async () => (await request('/auth/account')).data;
+/** PATCH /auth/account { firstName, lastName, phone, countryId, stateId, streetAddress, postalCode } (email cannot be changed). */
+export const updateAccount = async (body) => (await request('/auth/account', { method: 'PATCH', body })).data;
 
 /* ---------------- feeds & posts ---------------- */
 const FEEDS = { home: '/feed/home', latest: '/feed/latest', video: '/feed/videos', picture: '/feed/pictures', script: '/feed/documents' };

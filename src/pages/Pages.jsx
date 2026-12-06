@@ -155,18 +155,31 @@ export function Search() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [q, type],
   );
+  const [draft, setDraft] = useState(q);
+  useEffect(() => setDraft(q), [q]);
   return (
     <>
-      <h2 className="page-title">
+      <form
+        className="mob-search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (draft.trim()) setSp({ q: draft.trim(), type });
+        }}
+      >
+        <Icon name="search" size={18} />
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Search videos, pictures, creators..." autoFocus={!q} />
+      </form>
+      {!q && <p className="center muted pad">Search for videos, pictures, scripts and creators.</p>}
+      {q && <h2 className="page-title">
         Results for "{q}" <small className="engine">{searchEngine === 'elasticsearch' ? 'Elasticsearch' : searchEngine === 'api' ? 'Latest posts' : 'Local index'}</small>
-      </h2>
-      <div className="card tabs wide">
+      </h2>}
+      {q && <div className="card tabs wide">
         {SEARCH_TABS.map(([k, l]) => (
           <button key={k} className={type === k ? 'on' : ''} onClick={() => setSp({ q, type: k })}>
             {l}
           </button>
         ))}
-      </div>
+      </div>}
       {(type === 'all' || type === 'creators') && people.length > 0 && (
         <div className="card pad-card">
           <h3>Creators</h3>

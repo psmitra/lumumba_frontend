@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import { ForgotPage, LoginPage, ResetPage, SignupPage } from './pages/AuthPages';
 import EditProfile from './pages/EditProfile';
+import ShortlistPage from './pages/ShortlistPage';
 import { NotificationsPage } from './components/Notifications';
 import { Brand, CreatorPage, Home, Pictures, PostPage, Scripts, Search, Subscriptions, Videos } from './pages/Pages';
 
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="post/:id" element={<PostPage />} />
         <Route path="posts/:id" element={<PostPage />} />
         <Route path="creator/:id" element={<CreatorPage />} />
+        <Route path="shortlist" element={<ShortlistPage />} />
         <Route path="settings/profile" element={<EditProfile />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route

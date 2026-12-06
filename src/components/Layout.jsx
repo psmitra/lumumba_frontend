@@ -129,12 +129,24 @@ const NAV = [
   ['/subscriptions', 'Subscriptions', 'users'],
 ];
 
+const MOBILE_NAV = [
+  ['/search', 'Search', 'search'],
+  ['/shortlist', 'Shortlist', 'bookmark'],
+  ['/creator/me', 'Profile', 'user'],
+];
+
 function Sidebar() {
   return (
     <aside className="side">
       <nav>
         {NAV.map(([to, label, icon, end]) => (
-          <NavLink key={to} to={to} end={end} className="nav-i">
+          <NavLink key={to} to={to} end={end} className={`nav-i ${to === '/' ? '' : 'nav-desk'}`}>
+            <Icon name={icon} size={22} /> <span>{label}</span>
+          </NavLink>
+        ))}
+        {/* phone bottom bar: Home, Search, Shortlist, Profile */}
+        {MOBILE_NAV.map(([to, label, icon]) => (
+          <NavLink key={to} to={to} className="nav-i nav-mob">
             <Icon name={icon} size={22} /> <span>{label}</span>
           </NavLink>
         ))}
@@ -227,6 +239,13 @@ export default function Layout() {
       <div className="shell">
         <Sidebar />
         <main className="main">
+          <nav className="chips" aria-label="Sections">
+            {NAV.slice(1).map(([to, label]) => (
+              <NavLink key={to} to={to} className="chip">
+                {label}
+              </NavLink>
+            ))}
+          </nav>
           <Outlet />
         </main>
         <Shortlist />

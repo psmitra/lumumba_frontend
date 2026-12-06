@@ -7,7 +7,7 @@ import { COUNTRIES } from '../data/countries';
 import Icon from '../components/Icon';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const USERNAME = /^[a-z0-9_.]{3,30}$/i;
+const digits = (v) => v.replace(/\D/g, '');
 
 function Shell({ title, sub, children, big }) {
   return (
@@ -55,7 +55,7 @@ function Password({ value, onChange, autoComplete, placeholder = 'Password' }) {
 export function LoginPage() {
   const { status, completeLogin } = useAuth();
   const { state } = useLocation();
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -63,14 +63,14 @@ export function LoginPage() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!identifier.trim() || !password) return setErr('Enter your email or username and your password.');
+    if (!EMAIL.test(email.trim()) || !password) return setErr('Enter your email and your password.');
     setBusy(true);
     setErr('');
     try {
-      await api.auth.loginPassword({ identifier: identifier.trim(), password });
+      await api.auth.loginPassword({ email: email.trim(), password });
       await completeLogin();
     } catch (e2) {
-      setErr(e2.status === 404 ? 'Sign in is not available yet.' : e2.message || 'Could not sign in');
+      setErr(e2.status === 401 ? 'Wrong email or password.' : e2.message || 'Could not sign in');
       setBusy(false);
     }
   };
@@ -78,8 +78,8 @@ export function LoginPage() {
   return (
     <Shell title={state?.why ? `Sign in to ${state.why}` : 'Welcome to Lumumba'} sub="Connect, create, explore.">
       <form className="auth-form" onSubmit={submit} noValidate>
-        <Field label="Email or username">
-          <input className="inputs" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" placeholder="Email or username" />
+        <Field label="Email">
+          <input className="inputs" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Email" />
         </Field>
         <Field label="Password">
           <Password value={password} onChange={setPassword} autoComplete="current-password" />
@@ -102,7 +102,7 @@ export function LoginPage() {
 /** /signup: name, username, email, phone, country and a password. */
 export function SignupPage() {
   const { status, completeLogin } = useAuth();
-  const [f, setF] = useState({ name: '', username: '', email: '', phone: '', country: '', password: '', confirm: '' });
+  const [f, setF] = useState({ first: '', last: '', email: '', phone: '', country: '', password: '', confirm: '' });
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const [top, setTop] = useState('');
@@ -112,10 +112,10 @@ export function SignupPage() {
 
   const validate = () => {
     const e = {};
-    if (!f.name.trim()) e.name = 'Enter your name';
-    if (!USERNAME.test(f.username)) e.username = '3-30 letters, numbers, dots or underscores';
+    if (!f.first.trim()) e.firstName = 'Enter your first name';
+    if (!f.last.trim()) e.lastName = 'Enter your last name';
     if (!EMAIL.test(f.email.trim())) e.email = 'Enter a valid email';
-    if (f.phone.replace(/\D/g, '').length < 7) e.phone = 'Enter a valid phone number';
+    if (digits(f.phone).length < 6 || digits(f.phone).length > 20) e.phone = 'Digits only, 6 to 20 (with country code)';
     if (!f.country) e.country = 'Select your country';
     if (f.password.length < 8) e.password = 'At least 8 characters';
     if (f.confirm !== f.password) e.confirm = 'Passwords do not match';
@@ -131,19 +131,20 @@ export function SignupPage() {
     setTop('');
     try {
       const signedIn = await api.auth.register({
-        displayName: f.name.trim(),
-        username: f.username.trim(),
+        firstName: f.first.trim(),
+        lastName: f.last.trim(),
         email: f.email.trim(),
-        phone: f.phone.trim(),
-        countryId: f.country,
+        phone: digits(f.phone),
+        countryId: Number(f.country),
         password: f.password,
       });
       if (signedIn) await completeLogin();
-      else setDone(true);
+      else setDone(true); // the account exists but sign-in failed: show the login form
     } catch (e2) {
-      const d = e2.details?.[0];
-      if (d?.field && ['username', 'email', 'phone'].includes(d.field)) setErrs({ [d.field]: d.message });
-      setTop(e2.status === 404 ? 'Sign up is not available yet.' : e2.message || 'Could not create your account');
+      const fe = {};
+      (e2.details || []).forEach((d) => d.field && (fe[d.field] = d.message));
+      setErrs(fe);
+      setTop(Object.keys(fe).length ? 'Please fix the highlighted fields.' : e2.message || 'Could not create your account');
     } finally {
       setBusy(false);
     }
@@ -162,19 +163,19 @@ export function SignupPage() {
   return (
     <Shell title="Create your account" big>
       <form className="auth-form auth-grid" onSubmit={submit} noValidate>
-        <Field label="Full name *" error={errs.name}>
-          <input className="inputs" value={f.name} onChange={set('name')} autoComplete="name" placeholder="Full name" />
+        <Field label="First name *" error={errs.firstName}>
+          <input className="inputs" value={f.first} onChange={set('first')} autoComplete="given-name" placeholder="First name" />
         </Field>
-        <Field label="Username *" error={errs.username}>
-          <input className="inputs" value={f.username} onChange={set('username')} autoComplete="username" placeholder="Username" />
+        <Field label="Last name *" error={errs.lastName}>
+          <input className="inputs" value={f.last} onChange={set('last')} autoComplete="family-name" placeholder="Last name" />
         </Field>
         <Field label="Email *" error={errs.email}>
           <input className="inputs" type="email" value={f.email} onChange={set('email')} autoComplete="email" placeholder="Email" />
         </Field>
-        <Field label="Phone *" error={errs.phone}>
-          <input className="inputs" type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" placeholder="Phone number" />
+        <Field label="Phone * (with country code)" error={errs.phone}>
+          <input className="inputs" type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" placeholder="e.g. 233201234567" />
         </Field>
-        <Field label="Country *" error={errs.country} wide>
+        <Field label="Country *" error={errs.countryId || errs.country} wide>
           <select className="inputs" value={f.country} onChange={set('country')}>
             <option value="">Select Country *</option>
             {COUNTRIES.map((c) => (

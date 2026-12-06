@@ -7,32 +7,47 @@ import { USE_API } from '../api/config';
 import * as api from '../api/services';
 import { COUNTRIES } from '../data/countries';
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_MB = 5;
+const digits = (v) => v.replace(/\D/g, '');
+const EMPTY = { first: '', last: '', email: '', phone: '', country: '', street: '', postal: '' };
 
-const dims = (url) =>
-  new Promise((res) => {
-    const i = new Image();
-    i.onload = () => res({ width: i.naturalWidth, height: i.naturalHeight });
-    i.onerror = () => res({});
-    i.src = url;
-  });
+const fromAccount = (a) => ({
+  first: a.firstName || '',
+  last: a.lastName || '',
+  email: a.email || '',
+  phone: a.phone || '',
+  country: a.countryId != null ? String(a.countryId) : '',
+  street: a.streetAddress || '',
+  postal: a.postalCode || '',
+});
 
-/** /settings/profile: change photo, name, email, phone and country. The username is fixed. */
+/**
+ * /settings/profile: change photo, name, phone, country and address.
+ * The data is the GhanaWorks account (GET/PATCH /auth/account). The email and the username cannot be changed.
+ */
 export default function EditProfile() {
-  const { me, setMe } = useAuth();
+  const { me, setMe, logout } = useAuth();
   const { notify } = useApp();
-  const [f, setF] = useState({ name: me.name || '', email: me.email || '', phone: me.phone || '', country: me.countryId || '' });
+  const [f, setF] = useState(EMPTY);
+  const [loading, setLoading] = useState(USE_API);
   const [photo, setPhoto] = useState(null); // { file, url } picked but not saved yet
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const input = useRef(null);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
 
-  // fields the API returns later than the first render (my profile loads after sign-in)
   useEffect(() => {
-    setF({ name: me.name || '', email: me.email || '', phone: me.phone || '', country: me.countryId || '' });
-  }, [me.id]); // eslint-disable-line
+    if (!USE_API) return setF({ ...EMPTY, first: me.name || '', email: me.email || '', country: me.countryId || '' });
+    let dead = false;
+    api
+      .getAccount()
+      .then((a) => !dead && setF(fromAccount(a)))
+      .catch((e) => !dead && notify(e.message || 'Could not load your account'))
+      .finally(() => !dead && setLoading(false));
+    return () => {
+      dead = true;
+    };
+  }, []); // eslint-disable-line
 
   useEffect(() => () => photo && URL.revokeObjectURL(photo.url), [photo]);
 
@@ -48,33 +63,47 @@ export default function EditProfile() {
   const save = async (ev) => {
     ev.preventDefault();
     const e = {};
-    if (!f.name.trim()) e.name = 'Enter your name';
-    if (f.email && !EMAIL.test(f.email.trim())) e.email = 'Enter a valid email';
-    if (f.phone && f.phone.replace(/\D/g, '').length < 7) e.phone = 'Enter a valid phone number';
+    if (!f.first.trim()) e.firstName = 'Enter your first name';
+    if (!f.last.trim()) e.lastName = 'Enter your last name';
+    if (f.phone && (digits(f.phone).length < 6 || digits(f.phone).length > 20)) e.phone = 'Digits only, 6 to 20 (with country code)';
+    if (f.postal && digits(f.postal) !== f.postal.trim()) e.postalCode = 'Digits only';
     setErrs(e);
     if (Object.keys(e).length) return;
     setBusy(true);
     try {
-      let next;
       if (USE_API) {
-        const body = { displayName: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), countryId: f.country || undefined };
-        if (photo) {
-          const m = await api.uploadMedia(photo.file, { mediaType: 'image', ...(await dims(photo.url)) });
-          await api.waitReady(m);
-          body.avatarMediaId = m.id;
+        const body = {
+          firstName: f.first.trim(),
+          lastName: f.last.trim(),
+          phone: digits(f.phone) || undefined,
+          countryId: f.country ? Number(f.country) : undefined,
+          streetAddress: f.street.trim() || undefined,
+          postalCode: f.postal.trim() || undefined,
+        };
+        const a = await api.updateAccount(body);
+        setF(fromAccount(a));
+        // the social profile (name shown on posts) follows the account
+        try {
+          setMe({ ...me, ...(await api.auth.me()) });
+        } catch {
+          setMe({ ...me, name: a.name || `${a.firstName} ${a.lastName}` });
         }
-        next = await api.updateMe(body);
       } else {
         // demo mode: no server, keep the change in memory
-        next = { ...me, name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), countryId: f.country, ...(photo ? { avatarUrl: photo.url } : {}) };
+        setMe({ ...me, name: `${f.first} ${f.last}`.trim(), email: f.email, countryId: f.country, ...(photo ? { avatarUrl: photo.url } : {}) });
       }
-      setMe({ ...me, ...next });
-      setPhoto(null);
-      notify('Profile saved');
+      notify(photo && USE_API ? 'Saved. The photo is only a preview: the API has no photo upload yet.' : 'Profile saved');
     } catch (e2) {
-      const d = e2.details?.[0];
-      if (d?.field) setErrs({ [d.field === 'displayName' ? 'name' : d.field === 'countryId' ? 'country' : d.field]: d.message });
-      notify(e2.status === 404 || e2.status === 405 ? 'Saving the profile is not available yet.' : e2.message || 'Could not save your profile');
+      const fe = {};
+      (e2.details || []).forEach((d) => d.field && (fe[d.field] = d.message));
+      setErrs(fe);
+      notify(
+        e2.status === 403
+          ? 'Please log out and log in again, then save.'
+          : Object.keys(fe).length
+            ? 'Please fix the highlighted fields.'
+            : e2.message || 'Could not save your profile',
+      );
     } finally {
       setBusy(false);
     }
@@ -106,44 +135,67 @@ export default function EditProfile() {
           <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
         </div>
 
-        <label className="fld">
-          <span>Full name</span>
-          <input className="inputs" value={f.name} onChange={set('name')} autoComplete="name" />
-          {errs.name && <em className="fld-err">{errs.name}</em>}
-        </label>
-        <label className="fld">
-          <span>Username</span>
-          <input className="inputs" value={me.username || me.handle || ''} disabled readOnly />
-          <small className="muted">Your username cannot be changed.</small>
-        </label>
-        <label className="fld">
-          <span>Email</span>
-          <input className="inputs" type="email" value={f.email} onChange={set('email')} autoComplete="email" />
-          {errs.email && <em className="fld-err">{errs.email}</em>}
-        </label>
-        <label className="fld">
-          <span>Phone</span>
-          <input className="inputs" type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" />
-          {errs.phone && <em className="fld-err">{errs.phone}</em>}
-        </label>
-        <label className="fld">
-          <span>Country</span>
-          <select className="inputs" value={f.country} onChange={set('country')}>
-            <option value="">Select Country</option>
-            {COUNTRIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          {errs.country && <em className="fld-err">{errs.country}</em>}
-        </label>
+        <fieldset className="ep-set" disabled={loading}>
+          <div className="ep-two">
+            <label className="fld">
+              <span>First name</span>
+              <input className="inputs" value={f.first} onChange={set('first')} autoComplete="given-name" />
+              {errs.firstName && <em className="fld-err">{errs.firstName}</em>}
+            </label>
+            <label className="fld">
+              <span>Last name</span>
+              <input className="inputs" value={f.last} onChange={set('last')} autoComplete="family-name" />
+              {errs.lastName && <em className="fld-err">{errs.lastName}</em>}
+            </label>
+          </div>
+          <label className="fld">
+            <span>Username</span>
+            <input className="inputs" value={me.username || me.handle || ''} disabled readOnly />
+            <small className="muted">Your username cannot be changed.</small>
+          </label>
+          <label className="fld">
+            <span>Email</span>
+            <input className="inputs" type="email" value={f.email} disabled readOnly />
+            <small className="muted">Your email cannot be changed here.</small>
+          </label>
+          <label className="fld">
+            <span>Phone</span>
+            <input className="inputs" type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" placeholder="e.g. 233201234567" />
+            {errs.phone && <em className="fld-err">{errs.phone}</em>}
+          </label>
+          <label className="fld">
+            <span>Country</span>
+            <select className="inputs" value={f.country} onChange={set('country')}>
+              <option value="">Select Country</option>
+              {COUNTRIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            {errs.countryId && <em className="fld-err">{errs.countryId}</em>}
+          </label>
+          <label className="fld">
+            <span>Street address</span>
+            <input className="inputs" value={f.street} onChange={set('street')} autoComplete="street-address" />
+            {errs.streetAddress && <em className="fld-err">{errs.streetAddress}</em>}
+          </label>
+          <label className="fld">
+            <span>Postal code</span>
+            <input className="inputs" value={f.postal} onChange={set('postal')} autoComplete="postal-code" inputMode="numeric" />
+            {errs.postalCode && <em className="fld-err">{errs.postalCode}</em>}
+          </label>
+        </fieldset>
 
         <div className="ep-actions">
+          <button type="button" className="btn btn-ghost mob-only" onClick={logout}>
+            Log out
+          </button>
+          <span className="grow" />
           <Link to="/creator/me" className="btn btn-ghost auth-link-btn">
             Cancel
           </Link>
-          <button className="btn btn-blue" disabled={busy}>
+          <button className="btn btn-blue" disabled={busy || loading}>
             {busy ? 'Saving...' : 'Save changes'}
           </button>
         </div>

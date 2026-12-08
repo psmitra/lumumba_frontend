@@ -4,6 +4,7 @@ import Icon, { Avatar } from './Icon';
 import { NotificationBell } from './Notifications';
 import { useApp } from '../store';
 import { useAuth } from '../auth';
+import { PLATFORMS } from '../data/platforms';
 import { USE_API } from '../api/config';
 import { searchPosts, searchCreators, searchEngine } from '../services/search';
 
@@ -150,12 +151,11 @@ function Sidebar() {
             <Icon name={icon} size={22} /> <span>{label}</span>
           </NavLink>
         ))}
-        <NavLink to="/radio" className="nav-i brandlink">
-          <img src="/brand/biko-radio.png" alt="Biko Radio" />
-        </NavLink>
-        <NavLink to="/tv" className="nav-i brandlink">
-          <img src="/brand/sankara-tv.png" alt="Sankara Television" />
-        </NavLink>
+        {PLATFORMS.map((p) => (
+          <a key={p.url} href={p.url} target="_blank" rel="noopener" className="nav-i brandlink">
+            <img src={p.logo} alt={p.name} />
+          </a>
+        ))}
       </nav>
       <div className="tag">
         <small>CONNECT · CREATE · EXPLORE</small>
@@ -251,12 +251,11 @@ export default function Layout() {
         <Shortlist />
         <footer className="mfoot">
           <div className="mfoot-brands">
-            <NavLink to="/radio">
-              <img src="/brand/biko-radio.png" alt="Biko Radio" />
-            </NavLink>
-            <NavLink to="/tv">
-              <img src="/brand/sankara-tv.png" alt="Sankara Television" />
-            </NavLink>
+            {PLATFORMS.map((p) => (
+              <a key={p.url} href={p.url} target="_blank" rel="noopener">
+                <img src={p.logo} alt={p.name} />
+              </a>
+            ))}
           </div>
           <div className="tag">
             <small>CONNECT · CREATE · EXPLORE</small>

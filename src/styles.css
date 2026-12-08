@@ -717,3 +717,5 @@ img, video, canvas { max-width: 100%; }
 .crop-zoom { display: flex; align-items: center; gap: 10px; width: 80%; font-weight: 600; }
 .crop-zoom input { flex: 1; }
 .crop-btns { display: flex; gap: 10px; justify-content: flex-end; width: 100%; padding: 0 16px; }
+.auth-brands a { display: flex; justify-content: center; min-width: 0; flex: 0 1 auto; }
+.login-card .auth-brands img { max-width: 100%; }

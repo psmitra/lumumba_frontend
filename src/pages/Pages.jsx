@@ -304,13 +304,3 @@ export function PostPage() {
     </>
   );
 }
-
-export function Brand({ src, name, blurb }) {
-  return (
-    <div className="card brand-page">
-      <img src={src} alt={name} />
-      <p>{blurb}</p>
-      <span className="tagchip">Live stream connects when the API is provided</span>
-    </div>
-  );
-}

@@ -4,6 +4,7 @@ import { useAuth } from '../auth';
 import { USE_API } from '../api/config';
 import * as api from '../api/services';
 import { COUNTRIES } from '../data/countries';
+import { PLATFORMS } from '../data/platforms';
 import Icon from '../components/Icon';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -17,10 +18,12 @@ function Shell({ title, sub, children, big }) {
         <h1>{title}</h1>
         {sub && <p className="muted">{sub}</p>}
         {children}
-        {/* our other platforms: pictures only, those pages open after login */}
         <div className="auth-brands">
-          <img src="/brand/biko-radio.png" alt="Biko Radio" />
-          <img src="/brand/sankara-tv.png" alt="Sankara Television" />
+          {PLATFORMS.map((p) => (
+            <a key={p.url} href={p.url} target="_blank" rel="noopener">
+              <img src={p.logo} alt={p.name} />
+            </a>
+          ))}
         </div>
       </div>
     </div>

@@ -4,7 +4,14 @@ import { ForgotPage, LoginPage, ResetPage, SignupPage } from './pages/AuthPages'
 import EditProfile from './pages/EditProfile';
 import ShortlistPage from './pages/ShortlistPage';
 import { NotificationsPage } from './components/Notifications';
-import { Brand, CreatorPage, Home, Pictures, PostPage, Scripts, Search, Subscriptions, Videos } from './pages/Pages';
+import { CreatorPage, Home, Pictures, PostPage, Scripts, Search, Subscriptions, Videos } from './pages/Pages';
+import { PLATFORMS } from './data/platforms';
+
+/** /radio and /tv: old links go to the platform's own site. */
+function External({ url }) {
+  window.location.replace(url);
+  return null;
+}
 
 export default function App() {
   return (
@@ -28,11 +35,11 @@ export default function App() {
         <Route path="notifications" element={<NotificationsPage />} />
         <Route
           path="radio"
-          element={<Brand src="/brand/biko-radio.png" name="Biko Radio" blurb="Voices, music and stories from across Africa." />}
+          element={<External url={PLATFORMS[0].url} />}
         />
         <Route
           path="tv"
-          element={<Brand src="/brand/sankara-tv.png" name="Sankara Television" blurb="Watch live channels and shows from the continent." />}
+          element={<External url={PLATFORMS[1].url} />}
         />
         <Route path="*" element={<p className="center muted pad">Page not found.</p>} />
       </Route>

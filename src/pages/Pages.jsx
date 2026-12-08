@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Feed from '../components/Feed';
 import Composer from '../components/Composer';
+import NewPosts from '../components/NewPosts';
 import PostCard from '../components/PostCard';
 import Icon, { Avatar } from '../components/Icon';
 import { useApp } from '../store';
@@ -11,7 +12,9 @@ import { creators, fetchPosts, findUser, getPostById } from '../data/mock';
 import { searchPosts, searchCreators, searchEngine } from '../services/search';
 
 function TypedFeed({ type, title, composer = true }) {
-  const { myPosts } = useApp();
+  const { myPosts, me, isGuest } = useApp();
+  const [refresh, setRefresh] = useState({ round: 0, type, posts: [] }); // "new posts" reloads only the feed
+  const top = refresh.type === type ? refresh.posts : [];
   const loader = useMemo(
     () =>
       USE_API
@@ -35,7 +38,19 @@ function TypedFeed({ type, title, composer = true }) {
     <>
       {title && <h2 className="page-title">{title}</h2>}
       {composer && <Composer />}
-      <Feed key={type} loader={loader} prepend={mine} />
+      {USE_API && !isGuest && (
+        <NewPosts
+          key={`new-${type}-${refresh.round}`}
+          type={type}
+          meId={me.id}
+          onShow={(posts) => setRefresh((r) => ({ round: r.round + 1, type, posts: [...posts, ...(r.type === type ? r.posts : [])] }))}
+        />
+      )}
+      <Feed
+        key={`${type}-${refresh.round}`}
+        loader={loader}
+        prepend={[...mine, ...top.filter((p) => !mine.some((m) => m.id === p.id))]}
+      />
     </>
   );
 }
@@ -285,7 +300,7 @@ export function PostPage() {
       <Link to="/" className="back">
         <Icon name="left" size={16} /> Back to feed
       </Link>
-      {post ? <PostCard post={post} focus={sp.get('comment') ? { id: sp.get('comment'), replyId: sp.get('reply') } : null} /> : <p className="center muted pad">{USE_API ? loadError || 'Loading...' : 'Post not found.'}</p>}
+      {post ? <PostCard key={`${post.id}|${sp.get('comment')}|${sp.get('reply')}`} post={post} focus={sp.get('comment') ? { id: sp.get('comment'), replyId: sp.get('reply') } : null} /> : <p className="center muted pad">{USE_API ? loadError || 'Loading...' : 'Post not found.'}</p>}
     </>
   );
 }

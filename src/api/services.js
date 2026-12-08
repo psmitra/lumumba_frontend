@@ -1,6 +1,6 @@
 import { API_URL } from './config';
 import { clearToken, refreshAccessToken, request, setAccessToken, upload } from './client';
-import { toComment, toMe, toPost, toReply, toUser } from './mappers';
+import { toComment, toMe, toPost, toReply, toUser, toNotification } from './mappers';
 
 /* ---------------- auth ---------------- */
 export const auth = {
@@ -98,13 +98,15 @@ export async function loadLikers(id, { cursor, limit = 20 } = {}) {
 export async function loadComments(postId, { cursor, limit = 5, sort = 'oldest' } = {}) {
   return page(await request(`/posts/${postId}/comments`, { query: { cursor: cursor || undefined, limit, sort } }), toComment);
 }
-export const addComment = async (postId, body) => toComment((await request(`/posts/${postId}/comments`, { method: 'POST', body: { body } })).data);
+export const addComment = async (postId, body, mentions) =>
+  toComment((await request(`/posts/${postId}/comments`, { method: 'POST', body: { body, mentions: mentions?.length ? mentions : undefined } })).data);
 export const editComment = async (id, body) => toComment((await request(`/comments/${id}`, { method: 'PATCH', body: { body } })).data);
 export const deleteComment = (id) => request(`/comments/${id}`, { method: 'DELETE' });
 export async function loadReplies(commentId, { cursor, limit = 10 } = {}) {
   return page(await request(`/comments/${commentId}/replies`, { query: { cursor: cursor || undefined, limit } }), toReply);
 }
-export const addReply = async (commentId, body) => toReply((await request(`/comments/${commentId}/replies`, { method: 'POST', body: { body } })).data);
+export const addReply = async (commentId, body, mentions) =>
+  toReply((await request(`/comments/${commentId}/replies`, { method: 'POST', body: { body, mentions: mentions?.length ? mentions : undefined } })).data);
 export const editReply = async (id, body) => toReply((await request(`/replies/${id}`, { method: 'PATCH', body: { body } })).data);
 export const deleteReply = (id) => request(`/replies/${id}`, { method: 'DELETE' });
 /** PUT likes, DELETE removes the like; both return { liked, likesCount }. */
@@ -151,3 +153,11 @@ export async function searchUsers(q) {
   const { data } = await request('/search/users', { query: { q, limit: 8 } });
   return data.filter((x) => !x.isMe).map((x) => toUser(x.user));
 }
+
+/* ---------------- notifications ---------------- */
+export async function loadNotifications({ cursor, limit = 20 } = {}) {
+  return page(await request('/notifications', { query: { cursor: cursor || undefined, limit } }), toNotification);
+}
+export const unreadCount = async () => (await request('/notifications/unread-count')).data.count;
+/** Some ids, or all of them when ids is left out. */
+export const readNotifications = (ids) => request('/notifications/read', { method: 'POST', body: ids ? { ids } : undefined });

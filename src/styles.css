@@ -502,7 +502,7 @@ select.vis { height: 34px; border: 0; border-radius: 8px; background: #eef2f9; c
 .feed-msg p { margin: 0 0 14px; }
 
 /* ---- phones: nothing may push the page sideways ---- */
-html, body { overflow-x: hidden; }
+html, body { overflow-x: clip; } /* clip, not hidden: hidden breaks the sticky header and sidebars */
 img, video, canvas { max-width: 100%; }
 @media (max-width: 800px) {
   .topbar { padding: 0 10px; gap: 8px; }
@@ -658,3 +658,23 @@ img, video, canvas { max-width: 100%; }
 .ds-frame { display: block; width: 100%; height: 520px; border: 0; background: #dfe6f3; }
 .ds-open { color: var(--blue); font-weight: 600; }
 @media (max-width: 800px) { .ds-frame { height: 420px; } }
+
+/* ---- emoji + GIF in comments ---- */
+.cmt-form { flex-wrap: wrap; }
+.cmt-form .mf { min-width: 0; }
+.cx { display: flex; align-items: center; gap: 2px; }
+.cx-btn { padding: 4px 6px; border-radius: 8px; font-size: 18px; line-height: 1.2; }
+.cx-btn:hover { background: var(--bg); }
+.cx-gif { font-size: 11px; font-weight: 800; color: var(--muted); border: 1.5px solid #c9d6ee; padding: 2px 5px; }
+.cx-pop { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 30; width: min(300px, 100%); max-height: 200px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); background: #fff; border-radius: 12px; padding: 6px; box-shadow: 0 8px 28px rgba(10,30,80,.25); }
+.cx-pop button { font-size: 20px; padding: 4px 0; border-radius: 8px; }
+.cx-pop button:hover { background: var(--bg); }
+.cx-img { position: relative; display: inline-block; margin-top: 4px; max-width: 100%; }
+.cx-img img { display: block; max-width: min(240px, 100%); max-height: 200px; border-radius: 12px; }
+.cmt-form > .cx-img { flex-basis: auto; margin-left: 40px; width: fit-content; }
+.cx-img button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.65); color: #fff; }
+
+/* ---- "new posts" button over the feed ---- */
+.np { position: sticky; top: 70px; z-index: 25; height: 0; display: flex; justify-content: center; align-items: flex-start; }
+.np button { background: var(--blue); color: #fff; font-weight: 700; padding: 9px 18px; border-radius: 20px; box-shadow: 0 6px 18px rgba(10,30,80,.3); }
+.nt-more { width: 100%; padding: 10px; font-weight: 700; color: var(--blue); }

@@ -1,5 +1,4 @@
-import { checkActivity, loadSavedNotifications, saveNotifications } from './api/notifier';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { USE_API } from './api/config';
 import * as api from './api/services';
 import { GUEST, useAuth } from './auth';
@@ -68,33 +67,42 @@ export function AppProvider({ children }) {
     };
   }, [me?.id]); // eslint-disable-line
 
-  // API mode: notifications are worked out from changes on my posts (see api/notifier.js); kept across reloads
+  // API mode: notifications come from the server; checked every 30 seconds and when the bell is opened
+  const [serverUnread, setServerUnread] = useState(0);
+  const [notifNext, setNotifNext] = useState(null); // cursor of the older page, null = no more
+  const seen = useRef(null); // ids already received, null before the first load
+
+  const refreshNotifs = useCallback(async () => {
+    if (!USE_API || isGuest) return;
+    try {
+      const [r, count] = await Promise.all([api.loadNotifications(), api.unreadCount()]);
+      const first = seen.current === null;
+      if (first) seen.current = new Set();
+      const fresh = first ? [] : r.items.filter((n) => !n.read && !seen.current.has(n.id));
+      r.items.forEach((n) => seen.current.add(n.id));
+      setNotifs((l) => [...r.items, ...l.filter((o) => !r.items.some((n) => n.id === o.id))].sort((a, b) => b.at - a.at));
+      if (first) setNotifNext(r.hasMore ? r.next : null);
+      setServerUnread(count);
+      if (fresh.length) notify(`${fresh[0].who.name} ${fresh[0].text}`);
+    } catch {
+      /* offline or signed out: try again on the next tick */
+    }
+  }, [isGuest, notify]);
+
   useEffect(() => {
     if (!USE_API || isGuest) return;
-    let dead = false;
-    setNotifs(loadSavedNotifications(me.id));
-    const poll = async () => {
-      if (document.hidden) return;
-      try {
-        const fresh = await checkActivity(me);
-        if (dead || !fresh.length) return;
-        const stamp = Date.now();
-        setNotifs((l) => [...fresh.map((n, i) => ({ ...n, post: n.post && { id: n.post.id, title: n.post.title, type: n.post.type }, id: `n${stamp}${i}`, at: stamp, read: false })), ...l]);
-        notify(`${fresh[0].who.name} ${fresh[0].text}`);
-      } catch {
-        /* offline or signed out: try again on the next tick */
-      }
-    };
-    poll();
+    seen.current = null;
+    setNotifs([]);
+    setServerUnread(0);
+    const poll = () => !document.hidden && refreshNotifs();
+    refreshNotifs();
     const t = setInterval(poll, 30000);
+    document.addEventListener('visibilitychange', poll);
     return () => {
-      dead = true;
       clearInterval(t);
+      document.removeEventListener('visibilitychange', poll);
     };
   }, [me?.id]); // eslint-disable-line
-  useEffect(() => {
-    if (USE_API && !isGuest) saveNotifications(me.id, notifs);
-  }, [notifs, me?.id]); // eslint-disable-line
 
   const pushNotification = useCallback(
     ({ comment, ...n }) => {
@@ -170,11 +178,36 @@ export function AppProvider({ children }) {
       setDraft,
       notifs,
       incoming,
-      unread: notifs.filter((n) => !n.read).length,
-      markRead: (id) => setNotifs((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n))),
-      markAllRead: () => setNotifs((l) => l.map((n) => ({ ...n, read: true }))),
+      unread: USE_API ? serverUnread : notifs.filter((n) => !n.read).length,
+      refreshNotifs,
+      moreNotifs:
+        notifNext &&
+        (async () => {
+          try {
+            const r = await api.loadNotifications({ cursor: notifNext });
+            r.items.forEach((n) => seen.current?.add(n.id));
+            setNotifs((l) => [...l, ...r.items.filter((n) => !l.some((o) => o.id === n.id))]);
+            setNotifNext(r.hasMore ? r.next : null);
+          } catch (e) {
+            notify(e.message || 'Could not load older notifications');
+          }
+        }),
+      markRead: (id) => {
+        const target = notifs.find((n) => n.id === id);
+        if (!target || target.read) return;
+        setNotifs((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n)));
+        if (!USE_API) return;
+        setServerUnread((c) => Math.max(0, c - 1));
+        api.readNotifications([id]).catch(() => refreshNotifs());
+      },
+      markAllRead: () => {
+        setNotifs((l) => l.map((n) => ({ ...n, read: true })));
+        if (!USE_API) return;
+        setServerUnread(0);
+        api.readNotifications().catch((e) => (notify(e.message), refreshNotifs()));
+      },
     }),
-    [me, isGuest, ask, subs, subProfiles, savedState, shortlist, myPosts, liked, toast, notify, draft, notifs, incoming, pushNotification],
+    [me, isGuest, ask, subs, subProfiles, savedState, shortlist, myPosts, liked, toast, notify, draft, notifs, incoming, pushNotification, serverUnread, notifNext, refreshNotifs],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

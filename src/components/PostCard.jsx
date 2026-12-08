@@ -481,7 +481,7 @@ export default function PostCard({ post, focus }) {
       {seen && (
         <div style={{ display: cmtOpen ? 'block' : 'none' }}>
           {USE_API ? (
-            <ApiComments post={post} me={app.me} focusTick={focusTick} onDelta={(d) => setExtra((x) => x + d)} />
+            <ApiComments post={post} me={app.me} focus={focus} focusTick={focusTick} onDelta={(d) => setExtra((x) => x + d)} />
           ) : (
             <Comments post={post} me={app.me} focus={focus} focusTick={focusTick} onDelta={(d) => setExtra((x) => x + d)} />
           )}

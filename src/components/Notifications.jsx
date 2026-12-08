@@ -14,9 +14,12 @@ const ago = (t) => {
   return `${Math.round(m / 1440)}d`;
 };
 
+// a comment quote may contain the link of a GIF: show the word instead
+const GIF_LINK = /(blob:|https?:\/\/)\S*(\.gif|sslip\.io|giphy|tenor)\S*/gi;
+
 /** Notification rows with All / Unread tabs. Used in the bell dropdown and on the Notifications page. */
 export function NotificationList({ limit, onNavigate }) {
-  const { notifs, markRead, markAllRead, unread } = useApp();
+  const { notifs, markRead, markAllRead, unread, moreNotifs } = useApp();
   const nav = useNavigate();
   const [tab, setTab] = useState('all');
   const list = (tab === 'unread' ? notifs.filter((n) => !n.read) : notifs).slice(0, limit || undefined);
@@ -60,19 +63,24 @@ export function NotificationList({ limit, onNavigate }) {
               <span>
                 <b>{n.who.name}</b> {n.text}
               </span>
-              {n.quote && <span className="nt-quote">{n.quote}</span>}
+              {n.quote && <span className="nt-quote">{n.quote.replace(GIF_LINK, 'GIF')}</span>}
               <small className={n.read ? '' : 'new'}>{ago(n.at)}</small>
             </span>
             {!n.read && <i className="nt-dot" />}
           </button>
         ))}
+        {!limit && moreNotifs && (
+          <button className="nt-more" onClick={moreNotifs}>
+            Show older notifications
+          </button>
+        )}
       </div>
     </>
   );
 }
 
 export function NotificationBell() {
-  const { unread } = useApp();
+  const { unread, refreshNotifs } = useApp();
   const [open, setOpen] = useState(false);
   const wrap = useRef(null);
 
@@ -89,7 +97,7 @@ export function NotificationBell() {
 
   return (
     <div className="nt-wrap" ref={wrap}>
-      <button className={`icon-btn light ${open ? 'active' : ''}`} onClick={() => setOpen((o) => !o)} aria-label="Notifications">
+      <button className={`icon-btn light ${open ? 'active' : ''}`} onClick={() => (!open && refreshNotifs(), setOpen((o) => !o))} aria-label="Notifications">
         <Icon name="bell" />
         {unread > 0 && <span className="nt-badge">{unread > 10 ? '10+' : unread}</span>}
       </button>

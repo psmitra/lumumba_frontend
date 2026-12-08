@@ -93,3 +93,29 @@ export function toReply(dto) {
     isEdited: !!dto.isEdited,
   };
 }
+
+const NOTE = {
+  new_follower: ['subscribe', 'subscribed to you'],
+  post_like: ['like', 'liked your post'],
+  post_comment: ['comment', 'commented on your post'],
+  comment_reply: ['reply', 'replied to your comment'],
+  comment_like: ['like', 'liked your comment'],
+  mention: ['mention', 'mentioned you'],
+};
+
+/** NotificationResponseDto -> notification row */
+export function toNotification(n) {
+  const [type, text] = NOTE[n.type] || ['comment', 'sent you an update'];
+  return {
+    id: String(n.id),
+    type,
+    text,
+    who: toUser(n.actor),
+    post: n.postId ? { id: n.postId } : null,
+    commentId: n.commentId || null,
+    replyId: n.replyId || null,
+    quote: n.text || '',
+    at: new Date(n.createdAt).getTime(),
+    read: !!n.isRead,
+  };
+}

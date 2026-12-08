@@ -131,6 +131,7 @@ export default function EditProfile() {
               </button>
             )}
             <p className="muted small">JPG or PNG, up to {MAX_MB} MB.</p>
+            {USE_API && <p className="fld-err">Saving a photo is not available yet. The photo you pick is only a preview.</p>}
           </div>
           <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
         </div>

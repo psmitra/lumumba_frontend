@@ -5,6 +5,10 @@ import { ME } from '../data/mock';
 
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Ids of the people written as "@Full Name" in a text: the API notifies them. */
+export const mentionIds = (text, users) =>
+  users.filter((u) => text.includes(`@${u.name}`)).map((u) => u.id).slice(0, 20);
+
 /** Turns "@Full Name" in a text into links to that person's profile. */
 export function renderMentions(text, users) {
   if (!text) return text;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon, { Avatar } from './Icon';
 import MentionField, { renderMentions } from './Mention';
+import CommentExtras, { GifImage, splitGif } from './CommentExtras';
 import { commentOverrides, directory, people } from '../data/mock';
 import { useApp } from '../store';
 
@@ -59,7 +60,9 @@ function seed(post) {
 }
 
 export function CommentBox({ me, users, placeholder, initial = '', autoFocus, onSend, onCancel, tick }) {
-  const [v, setV] = useState(initial);
+  const [v, setV] = useState(() => splitGif(initial).text);
+  const [gif, setGif] = useState(() => splitGif(initial).gif);
+  const [busy, setBusy] = useState(false); // a GIF is uploading
   const ref = useRef(null);
   useEffect(() => {
     if (autoFocus) {
@@ -68,12 +71,21 @@ export function CommentBox({ me, users, placeholder, initial = '', autoFocus, on
     }
   }, [autoFocus, tick]); // eslint-disable-line
 
-  const empty = !v.trim() || v.trim() === initial.trim();
+  const body = [v.trim(), gif].filter(Boolean).join('\n');
+  const empty = busy || !body || body === initial.trim();
   const submit = (e) => {
     e.preventDefault();
     if (empty) return;
-    onSend(v.trim());
-    setV(initial);
+    onSend(body);
+    setV(splitGif(initial).text);
+    setGif(splitGif(initial).gif);
+  };
+  const addEmoji = (emoji) => {
+    const el = ref.current;
+    const from = el?.selectionStart ?? v.length;
+    const to = el?.selectionEnd ?? from;
+    setV(v.slice(0, from) + emoji + v.slice(to));
+    requestAnimationFrame(() => el?.setSelectionRange(from + emoji.length, from + emoji.length));
   };
   return (
     <form className="cmt-form" onSubmit={submit}>
@@ -83,18 +95,22 @@ export function CommentBox({ me, users, placeholder, initial = '', autoFocus, on
         users={users}
         value={v}
         onChange={setV}
+        maxLength={1500}
         placeholder={placeholder}
         onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
       />
+      <CommentExtras onEmoji={addEmoji} onGif={setGif} busy={busy} setBusy={setBusy} />
       <button className="icon-btn" aria-label="Send" disabled={empty}>
         <Icon name="send" size={18} />
       </button>
+      {gif && <GifImage src={gif} onRemove={() => setGif(null)} />}
     </form>
   );
 }
 
 export function Item({ c, me, users, isReply, flash, noLike, onLike, onReply, onEdit, onDelete }) {
   const mine = c.who.id === me.id;
+  const { text, gif } = splitGif(c.text);
   return (
     <div className={`cmt ${flash === c.id ? 'flash' : ''}`} id={`c-${c.id}`}>
       <Link to={`/creator/${c.who.id}`}>
@@ -105,8 +121,13 @@ export function Item({ c, me, users, isReply, flash, noLike, onLike, onReply, on
           <Link to={`/creator/${c.who.id}`} className="cmt-name">
             {c.who.name}
           </Link>
-          <span>{renderMentions(c.text, users)}</span>
+          <span>{renderMentions(text, users)}</span>
         </div>
+        {gif && (
+          <div>
+            <GifImage src={gif} />
+          </div>
+        )}
         <div className="cmt-meta">
           {!noLike && (
             <button className={c.liked ? 'on' : ''} onClick={onLike}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
 import { CommentBox, Item } from './Comments';
+import { mentionIds } from './Mention';
 import * as api from '../api/services';
 import { useApp } from '../store';
 
@@ -8,7 +9,7 @@ import { useApp } from '../store';
  * Comments backed by the API: first 2 comments, "View more comments" pages in with the cursor,
  * replies (one level) load on demand, comments and replies can be liked.
  */
-export default function ApiComments({ post, me, focusTick, onDelta }) {
+export default function ApiComments({ post, me, focus, focusTick, onDelta }) {
   const app = useApp();
   const { isGuest, ask } = app;
   const [list, setList] = useState([]);
@@ -16,6 +17,7 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
   const [rep, setRep] = useState({}); // comment id -> { items, next, hasMore, open, loading }
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null); // id of the comment or reply being edited
+  const [flash, setFlash] = useState(null); // comment or reply a notification pointed at
   const fail = (e) => app.notify(e.message || 'Something went wrong');
 
   const load = (cursor, limit) => {
@@ -28,9 +30,37 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
       })
       .catch((e) => (fail(e), setPage((p) => ({ ...p, loading: false }))));
   };
+  // opened from a notification: page through until the comment (and reply) is there, then highlight it
+  const showFocused = async () => {
+    const find = async (fetch, id) => {
+      let all = [];
+      let r = { next: undefined, hasMore: true };
+      for (let i = 0; i < 10 && r.hasMore && !all.some((x) => x.id === id); i++) {
+        r = await fetch(r.next);
+        all = [...all, ...r.items];
+      }
+      return { items: all, next: r.next, hasMore: r.hasMore };
+    };
+    try {
+      const c = await find((cursor) => api.loadComments(post.id, { cursor, limit: 20 }), focus.id);
+      setList(c.items);
+      setPage({ next: c.next, hasMore: c.hasMore, loading: false });
+      if (focus.replyId) {
+        const r = await find((cursor) => api.loadReplies(focus.id, { cursor }), focus.replyId);
+        setRep((s) => ({ ...s, [focus.id]: { ...r, open: true, loading: false } }));
+      }
+      const target = focus.replyId || focus.id;
+      setFlash(target);
+      setTimeout(() => document.getElementById(`c-${target}`)?.scrollIntoView({ block: 'center' }), 150);
+    } catch (e) {
+      fail(e);
+      setPage((p) => ({ ...p, loading: false }));
+    }
+  };
   useEffect(() => {
-    load(undefined, 2);
-  }, [post.id]); // eslint-disable-line
+    if (focus?.id) showFocused();
+    else load(undefined, 2);
+  }, [post.id, focus?.id, focus?.replyId]); // eslint-disable-line
 
   // who can be @mentioned: post author, thread participants, then people I follow
   const users = (() => {
@@ -68,7 +98,7 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
 
   const addTop = async (text) => {
     try {
-      const c = await api.addComment(post.id, text);
+      const c = await api.addComment(post.id, text, mentionIds(text, users));
       setList((l) => [...l, c]);
       onDelta(1);
     } catch (e) {
@@ -77,7 +107,7 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
   };
   const addRep = async (cid, text) => {
     try {
-      await api.addReply(cid, text);
+      await api.addReply(cid, text, mentionIds(text, users));
       bumpReplies(cid, 1);
       setReplyTo(null);
       onDelta(1);
@@ -157,6 +187,7 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
         ) : (
           <Item
             c={c}
+            flash={flash}
             me={me}
             users={users}
             noLike={c.isDeleted}
@@ -180,6 +211,7 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
                 <Item
                   key={x.id}
                   c={x}
+                  flash={flash}
                   me={me}
                   users={users}
                   isReply

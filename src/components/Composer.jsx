@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import Icon, { Avatar } from './Icon';
-import MentionField from './Mention';
+import MentionField, { mentionIds } from './Mention';
 import { directory } from '../data/mock';
 import { USE_API } from '../api/config';
 import * as api from '../api/services';
@@ -113,6 +113,7 @@ export default function Composer({ onPosted }) {
       }
       const post = await api.createPost({
         caption: text.trim() || undefined,
+        mentions: mentionIds(text, mentionUsers).length ? mentionIds(text, mentionUsers) : undefined,
         visibility,
         attachments,
         idempotencyKey: crypto.randomUUID(),

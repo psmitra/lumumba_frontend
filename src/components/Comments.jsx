@@ -90,16 +90,19 @@ export function CommentBox({ me, users, placeholder, initial = '', autoFocus, on
   return (
     <form className="cmt-form" onSubmit={submit}>
       <Avatar who={me} size={onCancel ? 26 : 32} />
-      <MentionField
-        inputRef={ref}
-        users={users}
-        value={v}
-        onChange={setV}
-        maxLength={1500}
-        placeholder={placeholder}
-        onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
-      />
-      <CommentExtras onEmoji={addEmoji} onGif={setGif} busy={busy} setBusy={setBusy} />
+      {/* one rounded field: text on the left, emoji and GIF inside it on the right */}
+      <div className="cmt-pill">
+        <MentionField
+          inputRef={ref}
+          users={users}
+          value={v}
+          onChange={setV}
+          maxLength={1500}
+          placeholder={placeholder}
+          onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
+        />
+        <CommentExtras onEmoji={addEmoji} onGif={setGif} busy={busy} setBusy={setBusy} />
+      </div>
       <button className="icon-btn" aria-label="Send" disabled={empty}>
         <Icon name="send" size={18} />
       </button>

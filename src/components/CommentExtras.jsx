@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
+import GifPicker, { GIPHY_KEY } from './GifPicker';
 import { useApp } from '../store';
 import { API_URL, USE_API } from '../api/config';
 import * as api from '../api/services';
@@ -38,13 +39,13 @@ const MAX_MB = 10;
 /** Emoji and GIF buttons of the comment box. */
 export default function CommentExtras({ onEmoji, onGif, busy, setBusy }) {
   const { notify } = useApp();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(null); // 'emoji' | 'gif'
   const wrap = useRef(null);
   const file = useRef(null);
 
   useEffect(() => {
     if (!open) return;
-    const away = (e) => !wrap.current?.contains(e.target) && setOpen(false);
+    const away = (e) => !wrap.current?.contains(e.target) && setOpen(null);
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
   }, [open]);
@@ -71,15 +72,23 @@ export default function CommentExtras({ onEmoji, onGif, busy, setBusy }) {
 
   return (
     <div className="cx" ref={wrap}>
-      <button type="button" className="cx-btn" aria-label="Add emoji" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        🙂
+      <button type="button" className="cx-btn" aria-label="Add emoji" aria-expanded={open === 'emoji'} onClick={() => setOpen((o) => (o === 'emoji' ? null : 'emoji'))}>
+        <Icon name="smile" size={20} />
       </button>
-      <button type="button" className="cx-btn cx-gif" aria-label="Add GIF" disabled={busy} onClick={() => file.current?.click()}>
+      <button type="button" className="cx-btn cx-gif" aria-label="Add GIF" disabled={busy}
+        onClick={() => (GIPHY_KEY ? setOpen((o) => (o === 'gif' ? null : 'gif')) : file.current?.click())}
+      >
         {busy ? '...' : 'GIF'}
       </button>
       <input ref={file} type="file" accept="image/gif" hidden onChange={pick} />
-      {open && (
-        <div className="cx-pop" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+      {open === 'gif' && (
+        <GifPicker
+          onPick={(url) => (onGif(url), setOpen(null))}
+          onUpload={() => (setOpen(null), file.current?.click())}
+        />
+      )}
+      {open === 'emoji' && (
+        <div className="cx-pop" onKeyDown={(e) => e.key === 'Escape' && setOpen(null)}>
           {EMOJIS.map((x) => (
             <button type="button" key={x} onClick={() => onEmoji(x)}>
               {x}

@@ -683,3 +683,22 @@ img, video, canvas { max-width: 100%; }
 .ps-lines { display: grid; gap: 14px; padding: 6px; }
 .ps-lines i { display: block; height: 34px; border-radius: 10px; }
 @media (max-width: 800px) { .side .ps-lines { display: none; } .side:has(.ps-lines) { height: 62px; } }
+
+/* emoji + GIF sit inside the comment field */
+.cmt-pill { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding-right: 6px; background: var(--bg); border-radius: 20px; }
+.cmt-pill .mf > input { background: transparent; }
+.cmt-pill .cx { flex: none; }
+.cmt-pill .cx-btn { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; color: var(--muted); }
+.cmt-pill .cx-btn:hover { background: #fff; color: var(--blue); }
+.cmt-pill .cx-gif { font-size: 11px; }
+
+/* ---- GIF panel ---- */
+.gp { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 30; width: min(340px, 100%); display: flex; flex-direction: column; gap: 8px; background: #fff; border-radius: 12px; padding: 8px; box-shadow: 0 8px 28px rgba(10,30,80,.25); }
+.cmt-form .gp > input { flex: none; width: 100%; border: 0; outline: 0; background: var(--bg); border-radius: 20px; padding: 8px 12px; }
+.gp-grid { height: 240px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 96px; gap: 4px; align-content: start; }
+.gp-grid > span { grid-column: 1 / -1; text-align: center; padding-top: 20px; }
+.gp-grid button { padding: 0; border-radius: 8px; overflow: hidden; background: var(--bg); }
+.gp-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gp-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gp-foot button { font-weight: 700; color: var(--blue); }
+.gp-foot small { color: var(--muted); font-size: 11px; }

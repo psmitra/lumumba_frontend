@@ -107,6 +107,12 @@ export async function loadReplies(commentId, { cursor, limit = 10 } = {}) {
 export const addReply = async (commentId, body) => toReply((await request(`/comments/${commentId}/replies`, { method: 'POST', body: { body } })).data);
 export const editReply = async (id, body) => toReply((await request(`/replies/${id}`, { method: 'PATCH', body: { body } })).data);
 export const deleteReply = (id) => request(`/replies/${id}`, { method: 'DELETE' });
+/** PUT likes, DELETE removes the like; both return { liked, likesCount }. */
+export const likeComment = async (id, on) => (await request(`/comments/${id}/like`, { method: on ? 'PUT' : 'DELETE' })).data;
+export const likeReply = async (id, on) => (await request(`/replies/${id}/like`, { method: on ? 'PUT' : 'DELETE' })).data;
+
+/** Watermarked copy of a video made by the server: { status, downloadUrl, fileName }. POST queues it if it does not exist. */
+export const watermark = async (mediaId, method = 'GET') => (await request(`/media/${mediaId}/watermark`, { method })).data;
 
 /* ---------------- follow ("Subscribe") ---------------- */
 export const followUser = (userId) => request(`/users/${userId}/follow`, { method: 'POST' });

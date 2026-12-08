@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 
 /** LinkedIn style document carousel for PDF (pdf.js) and DOCX (docx-preview). One page per slide. */
-export default function DocSlider({ src, kind, name }) {
+export default function DocSlider({ src, kind }) {
+  // the uploader's file name is private: only the kind of document is shown
+  const label = kind === 'pdf' ? 'PDF document' : 'Word document';
   const box = useRef(null);
   const [page, setPage] = useState(1);
   const [count, setCount] = useState(0);
   const [err, setErr] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [frame, setFrame] = useState(false); // PDF shown by the browser itself
   const pdfRef = useRef(null);
   const canvas = useRef(null);
   const docxHost = useRef(null);
@@ -17,6 +20,7 @@ export default function DocSlider({ src, kind, name }) {
     let dead = false;
     setLoading(true);
     setErr(null);
+    setFrame(false);
     setPage(1);
     (async () => {
       try {
@@ -37,7 +41,10 @@ export default function DocSlider({ src, kind, name }) {
           setCount(secs.length);
         }
       } catch (e) {
-        if (!dead) setErr('Could not load this document.');
+        if (dead) return;
+        // pdf.js has to download the file, which another host may block; an <iframe> does not need that
+        if (kind === 'pdf' && /^https?:/.test(src)) setFrame(true);
+        else setErr('Could not load this document.');
       } finally {
         if (!dead) setLoading(false);
       }
@@ -99,11 +106,35 @@ export default function DocSlider({ src, kind, name }) {
   const go = (d) => setPage((p) => Math.min(count, Math.max(1, p + d)));
   const full = () => (document.fullscreenElement ? document.exitFullscreen() : box.current.parentElement.requestFullscreen?.());
 
+  if (frame) {
+    return (
+      <div className="ds">
+        <iframe className="ds-frame" src={src} title={label} />
+        <div className="ds-foot">
+          <span className="ds-name">
+            <Icon name="doc" size={16} /> {label}
+          </span>
+          <a className="ds-open" href={src} target="_blank" rel="noreferrer">
+            Open
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="ds" tabIndex={0} onKeyDown={(e) => (e.key === 'ArrowRight' ? go(1) : e.key === 'ArrowLeft' && go(-1))}>
       <div className="ds-stage" ref={box}>
         {loading && <div className="vp-spin" />}
-        {err && <p className="muted">{err}</p>}
+        {err && (
+          <p className="muted center">
+            {err}
+            <br />
+            <a className="ds-open" href={src} target="_blank" rel="noreferrer">
+              Open the file
+            </a>
+          </p>
+        )}
         {kind === 'pdf' ? <canvas ref={canvas} className="ds-page" /> : <div ref={docxHost} className="ds-docx" />}
         {page > 1 && (
           <button className="ds-nav ds-l" onClick={() => go(-1)} aria-label="Previous page">
@@ -118,7 +149,7 @@ export default function DocSlider({ src, kind, name }) {
       </div>
       <div className="ds-foot">
         <span className="ds-name">
-          <Icon name="doc" size={16} /> {name}
+          <Icon name="doc" size={16} /> {label}
         </span>
         <span className="ds-dots">
           {Array.from({ length: Math.min(count, 12) }, (_, i) => (
@@ -128,7 +159,7 @@ export default function DocSlider({ src, kind, name }) {
         <span className="muted">
           {page} / {count || '-'}
         </span>
-        <a className="ds-btn" href={src} download={name} aria-label="Download">
+        <a className="ds-btn" href={src} download={`lumumba-document.${kind}`} aria-label="Download">
           <Icon name="download" size={16} />
         </a>
         <button className="ds-btn" onClick={full} aria-label="Fullscreen">

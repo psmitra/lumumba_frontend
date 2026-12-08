@@ -60,6 +60,38 @@ async function downloadWatermarkedVideo(src, handle, notify) {
   save(r.blob, `lumumba-${handle}.webm`);
 }
 
+/** Saves a file from another host. Without CORS on that host the browser can only open the link itself. */
+async function saveUrl(url, name) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    save(await res.blob(), name);
+    return 'saved';
+  } catch {
+    const w = window.open(url, '_blank');
+    return w ? 'opened' : 'blocked';
+  }
+}
+
+/** The server makes the watermarked copy; wait for it, then save it. */
+async function downloadServerVideo(media, notify) {
+  let url = media.watermarkedUrl;
+  let name = `lumumba-${(media.name || 'video').replace(/\.\w+$/, '')}.mp4`;
+  if (!url) {
+    notify('Preparing watermarked video...');
+    let w = await api.watermark(media.mediaId, 'POST');
+    for (let i = 0; i < 60 && (w.status === 'queued' || w.status === 'processing'); i++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      w = await api.watermark(media.mediaId);
+    }
+    if (w.status !== 'ready') return notify(w.status === 'failed' ? 'The server could not make the watermarked video.' : 'Still preparing, try again in a minute.');
+    url = media.watermarkedUrl = w.downloadUrl;
+    name = w.fileName || name;
+  }
+  const how = await saveUrl(url, name);
+  notify(how === 'saved' ? 'Watermarked video downloaded' : how === 'opened' ? 'Video opened in a new tab: save it from there.' : 'Video is ready, press Download again.');
+}
+
 async function downloadWatermarked(src, handle) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
@@ -261,7 +293,7 @@ function SharePop({ url: fallbackUrl, postId, title, onClose, notify, people = [
 function Media({ type, media, handle }) {
   if (type === 'video') return <VideoPlayer src={media.src} sources={media.sources} poster={media.poster} handle={handle} />;
   if (type === 'picture') return <ImageViewer images={media.images} />;
-  if (type === 'script') return <DocSlider src={media.src} kind={media.kind} name={media.name} />;
+  if (type === 'script') return <DocSlider src={media.src} kind={media.kind} />;
   return null;
 }
 
@@ -325,17 +357,19 @@ export default function PostCard({ post, focus }) {
       if (post.type === 'picture') await downloadWatermarked(m.images[0].src, creator.handle);
       else if (post.type === 'script') {
         try {
-          save(await fetch(m.src).then((r) => r.blob()), m.name); // fetched first so the file name is kept for files on another host
+          save(await fetch(m.src).then((r) => r.blob()), `lumumba-document.${m.kind}`); // the uploader's file name stays private
         } catch {
           window.open(m.src, '_blank');
         }
+      } else if (post.type === 'video' && USE_API && m.mediaId) {
+        await downloadServerVideo(m, app.notify);
       } else if (post.type === 'video') {
         app.notify('Preparing watermarked video... 0%');
         await downloadWatermarkedVideo(m.src, creator.handle, app.notify);
         app.notify('Watermarked video downloaded');
       }
-    } catch {
-      app.notify('Could not download this file: the file host must allow cross-origin access (CORS).');
+    } catch (e) {
+      app.notify(e?.status ? e.message : 'Could not download this file: the file host must allow cross-origin access (CORS).');
     }
   };
 

@@ -35,7 +35,7 @@ export function toPost(dto) {
   const atts = [...(dto.attachments || [])].sort((a, b) => a.sortOrder - b.sortOrder);
   const ready = atts.filter((a) => a.url);
   const parts = [];
-  ready.filter((a) => a.mediaType === 'video').forEach((v) => parts.push({ type: 'video', media: { src: v.url, poster: v.thumbnailUrl || undefined } }));
+  ready.filter((a) => a.mediaType === 'video').forEach((v) => parts.push({ type: 'video', media: { src: v.url, poster: v.thumbnailUrl || undefined, mediaId: v.mediaId, watermarkedUrl: v.watermarkedUrl || null, name: v.fileName } }));
   const images = ready.filter((a) => a.mediaType === 'image');
   if (images.length) {
     parts.push({ type: 'picture', media: { images: images.map((i) => ({ src: i.url, w: i.width || 1200, h: i.height || 900 })) } });
@@ -63,15 +63,15 @@ export function toPost(dto) {
   };
 }
 
-/** CommentResponseDto -> comment (no comment likes in the API, so likes stay 0) */
+/** CommentResponseDto -> comment */
 export function toComment(dto) {
   return {
     id: dto.id,
     who: toUser(dto.user),
     text: dto.isDeleted ? '[deleted]' : dto.body || '',
     at: new Date(dto.createdAt).getTime(),
-    likes: 0,
-    liked: false,
+    likes: dto.likesCount || 0,
+    liked: !!dto.isLiked,
     replies: [],
     repliesCount: dto.repliesCount ?? 0,
     isMine: !!dto.isMine,
@@ -87,8 +87,8 @@ export function toReply(dto) {
     who: toUser(dto.user),
     text: dto.body,
     at: new Date(dto.createdAt).getTime(),
-    likes: 0,
-    liked: false,
+    likes: dto.likesCount || 0,
+    liked: !!dto.isLiked,
     isMine: !!dto.isMine,
     isEdited: !!dto.isEdited,
   };

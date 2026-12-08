@@ -6,7 +6,7 @@ import { useApp } from '../store';
 
 /**
  * Comments backed by the API: first 2 comments, "View more comments" pages in with the cursor,
- * replies (one level) load on demand. The API has no comment likes, so there is no Like link.
+ * replies (one level) load on demand, comments and replies can be liked.
  */
 export default function ApiComments({ post, me, focusTick, onDelta }) {
   const app = useApp();
@@ -86,6 +86,25 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
       fail(e);
     }
   };
+  // show the like at once, then settle on the server's number (or undo if it failed)
+  const setLike = (cid, rid, liked, likes) => {
+    const upd = (x) => ({ ...x, liked, likes });
+    if (rid) setRep((s) => ({ ...s, [cid]: { ...s[cid], items: s[cid].items.map((x) => (x.id === rid ? upd(x) : x)) } }));
+    else setList((l) => l.map((x) => (x.id === cid ? upd(x) : x)));
+  };
+  const toggleLike = async (cid, item, rid) => {
+    if (!ask('like comments')) return;
+    const on = !item.liked;
+    setLike(cid, rid, on, Math.max(0, item.likes + (on ? 1 : -1)));
+    try {
+      const r = await (rid ? api.likeReply(rid, on) : api.likeComment(cid, on));
+      setLike(cid, rid, r.liked, r.likesCount);
+    } catch (e) {
+      setLike(cid, rid, item.liked, item.likes);
+      fail(e);
+    }
+  };
+
   const delTop = async (c) => {
     try {
       await api.deleteComment(c.id);
@@ -140,7 +159,8 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
             c={c}
             me={me}
             users={users}
-            noLike
+            noLike={c.isDeleted}
+            onLike={() => toggleLike(c.id, c)}
             onReply={() => ask('reply to comments') && setReplyTo({ cid: c.id, name: c.who.name, tick: Date.now() })}
             onEdit={() => setEditing(c.id)}
             onDelete={() => delTop(c)}
@@ -163,7 +183,7 @@ export default function ApiComments({ post, me, focusTick, onDelta }) {
                   me={me}
                   users={users}
                   isReply
-                  noLike
+                  onLike={() => toggleLike(c.id, x, x.id)}
                   onReply={() => ask('reply to comments') && setReplyTo({ cid: c.id, name: x.who.name, tick: Date.now() })}
                   onEdit={() => setEditing(x.id)}
                   onDelete={() => delRep(c.id, x)}

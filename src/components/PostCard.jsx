@@ -60,20 +60,21 @@ async function downloadWatermarkedVideo(src, handle, notify) {
   save(r.blob, `lumumba-${handle}.webm`);
 }
 
-/** Saves a file from another host. Without CORS on that host the browser can only open the link itself. */
-async function saveUrl(url, name) {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(res.status);
-    save(await res.blob(), name);
-    return 'saved';
-  } catch {
-    const w = window.open(url, '_blank');
-    return w ? 'opened' : 'blocked';
-  }
+/**
+ * Hands the file to the browser's own downloader. No fetch, so the file host needs no CORS: the server
+ * stores the watermarked copy with "Content-Disposition: attachment".
+ */
+function startDownload(url, name) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
-/** The server makes the watermarked copy; wait for it, then save it. */
+/** The server makes the watermarked copy; wait for it, then download it. */
 async function downloadServerVideo(media, notify) {
   let url = media.watermarkedUrl;
   let name = `lumumba-${(media.name || 'video').replace(/\.\w+$/, '')}.mp4`;
@@ -88,8 +89,8 @@ async function downloadServerVideo(media, notify) {
     url = media.watermarkedUrl = w.downloadUrl;
     name = w.fileName || name;
   }
-  const how = await saveUrl(url, name);
-  notify(how === 'saved' ? 'Watermarked video downloaded' : how === 'opened' ? 'Video opened in a new tab: save it from there.' : 'Video is ready, press Download again.');
+  startDownload(url, name);
+  notify('Video download started');
 }
 
 async function downloadWatermarked(src, handle) {

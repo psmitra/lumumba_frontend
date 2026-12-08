@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
-import GifPicker, { GIPHY_KEY } from './GifPicker';
+import GifPicker, { GIF_KEY } from './GifPicker';
 import { useApp } from '../store';
 import { API_URL, USE_API } from '../api/config';
 import * as api from '../api/services';
@@ -11,9 +11,9 @@ const EMOJIS = ('😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 😉 😍 �
 
 /*
  * The comment API only stores text, so a GIF travels as its link inside the comment body.
- * Only links from our own file server (and Giphy / Tenor) are shown as pictures.
+ * Only links from our own file server (and KLIPY) are shown as pictures.
  */
-const GIF_HOSTS = ['lulumba-staging.2.24.127.129.sslip.io', 'media.tenor.com', 'i.giphy.com', 'media.giphy.com'];
+const GIF_HOSTS = ['lulumba-staging.2.24.127.129.sslip.io'];
 const host = (u) => {
   try {
     return new URL(u, window.location.origin).hostname;
@@ -24,7 +24,7 @@ const host = (u) => {
 const trusted = (u) => {
   if (u.startsWith('blob:')) return !USE_API; // demo mode: the file stays in the browser
   const h = host(u);
-  return GIF_HOSTS.includes(h) || /^media\d\.giphy\.com$/.test(h) || h.endsWith('.sumduma.com') || (!!API_URL && h === host(API_URL));
+  return GIF_HOSTS.includes(h) || /(^|\.)klipy\.(com|co)$/.test(h) || h.endsWith('.sumduma.com') || (!!API_URL && h === host(API_URL));
 };
 const isGif = (w) => /^(blob:\S+#\.gif|https?:\/\/\S+\.gif(\?\S*)?)$/i.test(w) && trusted(w);
 
@@ -76,7 +76,7 @@ export default function CommentExtras({ onEmoji, onGif, busy, setBusy }) {
         <Icon name="smile" size={20} />
       </button>
       <button type="button" className="cx-btn cx-gif" aria-label="Add GIF" disabled={busy}
-        onClick={() => (GIPHY_KEY ? setOpen((o) => (o === 'gif' ? null : 'gif')) : file.current?.click())}
+        onClick={() => (GIF_KEY ? setOpen((o) => (o === 'gif' ? null : 'gif')) : file.current?.click())}
       >
         {busy ? '...' : 'GIF'}
       </button>

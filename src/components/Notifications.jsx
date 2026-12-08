@@ -15,7 +15,7 @@ const ago = (t) => {
 };
 
 // a comment quote may contain the link of a GIF: show the word instead
-const GIF_LINK = /(blob:|https?:\/\/)\S*(\.gif|sslip\.io|giphy|tenor)\S*/gi;
+const GIF_LINK = /(blob:|https?:\/\/)\S*(\.gif|sslip\.io|klipy)\S*/gi;
 
 /** Notification rows with All / Unread tabs. Used in the bell dropdown and on the Notifications page. */
 export function NotificationList({ limit, onNavigate }) {

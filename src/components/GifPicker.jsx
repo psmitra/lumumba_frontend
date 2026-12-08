@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
 
-// GIF library: GIPHY (Google closed the Tenor API in 2026). Without a key only "upload your own GIF" is offered.
-export const GIPHY_KEY = import.meta.env.VITE_GIPHY_KEY || '';
+// GIF library: KLIPY, through its Tenor compatible API. Without a key only "upload your own GIF" is offered.
+export const GIF_KEY = import.meta.env.VITE_KLIPY_KEY || '';
 
 const load = async (q, signal) => {
-  const p = new URLSearchParams({ api_key: GIPHY_KEY, limit: '24', rating: 'g' });
+  const p = new URLSearchParams({ key: GIF_KEY, limit: '24', contentfilter: 'high', media_filter: 'tinygif,nanogif' });
   if (q) p.set('q', q);
-  const r = await fetch(`https://api.giphy.com/v1/gifs/${q ? 'search' : 'trending'}?${p}`, { signal });
+  const r = await fetch(`https://api.klipy.com/v2/${q ? 'search' : 'featured'}?${p}`, { signal });
   if (!r.ok) throw new Error(r.status === 429 ? 'GIF limit reached. Try again later.' : 'Could not load GIFs.');
-  return (await r.json()).data.map((g) => ({
-    id: g.id,
-    title: g.title || 'GIF',
-    preview: g.images.fixed_width_small?.url || g.images.fixed_height.url,
-    url: g.images.fixed_height.url,
-  }));
+  return ((await r.json()).results || [])
+    .filter((g) => g.media_formats?.tinygif?.url)
+    .map((g) => ({
+      id: g.id,
+      title: g.content_description || g.title || 'GIF',
+      preview: g.media_formats.nanogif?.url || g.media_formats.tinygif.url,
+      url: g.media_formats.tinygif.url,
+    }));
 };
 
 /** Facebook style GIF panel: trending GIFs, search, or upload your own file. */
@@ -44,7 +46,7 @@ export default function GifPicker({ onPick, onUpload }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} // Enter must not send the comment
-        placeholder="Search GIFs"
+        placeholder="Search KLIPY"
         aria-label="Search GIFs"
       />
       <div className="gp-grid">
@@ -61,7 +63,7 @@ export default function GifPicker({ onPick, onUpload }) {
         <button type="button" onClick={onUpload}>
           Upload your own GIF
         </button>
-        <small>Powered by GIPHY</small>
+        <small>Powered by KLIPY</small>
       </div>
     </div>
   );

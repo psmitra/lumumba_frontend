@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-// GIF library: KLIPY, through its Tenor compatible API. Without a key only "upload your own GIF" is offered.
-export const GIF_KEY = import.meta.env.VITE_KLIPY_KEY || '';
+// GIF library: KLIPY, through its Tenor compatible API. Without a key the panel only offers "upload your own GIF".
+const GIF_KEY = import.meta.env.VITE_KLIPY_KEY || '';
 
 const load = async (q, signal) => {
   const p = new URLSearchParams({ key: GIF_KEY, limit: '24', contentfilter: 'high', media_filter: 'tinygif,nanogif' });
@@ -25,6 +25,7 @@ export default function GifPicker({ onPick, onUpload }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!GIF_KEY) return;
     const stop = new AbortController();
     const t = setTimeout(
       () =>
@@ -38,6 +39,20 @@ export default function GifPicker({ onPick, onUpload }) {
       stop.abort();
     };
   }, [q]);
+
+  const upload = (
+    <button type="button" onClick={onUpload}>
+      Upload your own GIF
+    </button>
+  );
+  if (!GIF_KEY) {
+    return (
+      <div className="gp">
+        <span className="muted small">GIF search is not available yet.</span>
+        <div className="gp-foot">{upload}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="gp">
@@ -60,9 +75,7 @@ export default function GifPicker({ onPick, onUpload }) {
         ))}
       </div>
       <div className="gp-foot">
-        <button type="button" onClick={onUpload}>
-          Upload your own GIF
-        </button>
+        {upload}
         <small>Powered by KLIPY</small>
       </div>
     </div>

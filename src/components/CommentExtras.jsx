@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
-import GifPicker, { GIF_KEY } from './GifPicker';
+import GifPicker from './GifPicker';
 import { useApp } from '../store';
 import { API_URL, USE_API } from '../api/config';
 import * as api from '../api/services';
@@ -76,7 +76,7 @@ export default function CommentExtras({ onEmoji, onGif, busy, setBusy }) {
         <Icon name="smile" size={20} />
       </button>
       <button type="button" className="cx-btn cx-gif" aria-label="Add GIF" disabled={busy}
-        onClick={() => (GIF_KEY ? setOpen((o) => (o === 'gif' ? null : 'gif')) : file.current?.click())}
+        onClick={() => setOpen((o) => (o === 'gif' ? null : 'gif'))}
       >
         {busy ? '...' : 'GIF'}
       </button>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon, { Avatar } from '../components/Icon';
+import CropPhoto from '../components/CropPhoto';
 import { useAuth } from '../auth';
 import { useApp } from '../store';
 import { USE_API } from '../api/config';
@@ -34,6 +35,7 @@ export default function EditProfile() {
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const input = useRef(null);
+  const [cropping, setCropping] = useState(null); // object URL of the picked file, open in the crop popup
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function EditProfile() {
     };
   }, []); // eslint-disable-line
 
-  useEffect(() => () => photo && URL.revokeObjectURL(photo.url), [photo]);
+  useEffect(() => () => USE_API && photo && URL.revokeObjectURL(photo.url), [photo]);
 
   const pick = (e) => {
     const file = e.target.files[0];
@@ -57,7 +59,15 @@ export default function EditProfile() {
     if (!file) return;
     if (!file.type.startsWith('image/')) return notify('Choose an image file');
     if (file.size > MAX_MB * 1024 * 1024) return notify(`The photo must be smaller than ${MAX_MB} MB`);
-    setPhoto({ file, url: URL.createObjectURL(file) });
+    setCropping(URL.createObjectURL(file));
+  };
+  const closeCrop = () => {
+    URL.revokeObjectURL(cropping);
+    setCropping(null);
+  };
+  const cropped = (blob) => {
+    setPhoto({ file: new File([blob], 'profile.jpg', { type: 'image/jpeg' }), url: URL.createObjectURL(blob) });
+    closeCrop();
   };
 
   const save = async (ev) => {
@@ -201,6 +211,14 @@ export default function EditProfile() {
           </button>
         </div>
       </form>
+      {cropping && (
+        <CropPhoto
+          src={cropping}
+          onDone={cropped}
+          onCancel={closeCrop}
+          onBroken={() => (closeCrop(), notify('This image cannot be opened. Try a JPG or PNG.'))}
+        />
+      )}
     </>
   );
 }

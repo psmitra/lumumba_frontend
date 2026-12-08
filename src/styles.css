@@ -702,3 +702,7 @@ img, video, canvas { max-width: 100%; }
 .gp-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .gp-foot button { font-weight: 700; color: var(--blue); }
 .gp-foot small { color: var(--muted); font-size: 11px; }
+
+/* ---- other platforms under the login / sign up card ---- */
+.auth-brands { display: flex; justify-content: center; align-items: center; gap: 28px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.login-card .auth-brands img { width: auto; height: 34px; max-width: calc(50% - 14px); margin: 0; object-fit: contain; }

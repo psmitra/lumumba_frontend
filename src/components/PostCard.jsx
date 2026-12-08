@@ -75,17 +75,27 @@ function startDownload(url, name) {
 }
 
 /** The server makes the watermarked copy; wait for it, then download it. */
-async function downloadServerVideo(media, notify) {
+async function downloadServerVideo(media, notify, onStatus) {
   let url = media.watermarkedUrl;
   let name = `lumumba-${(media.name || 'video').replace(/\.\w+$/, '')}.mp4`;
   if (!url) {
-    notify('Preparing watermarked video...');
+    notify('Preparing watermarked video. It starts downloading when ready.');
+    onStatus('queued');
     let w = await api.watermark(media.mediaId, 'POST');
     for (let i = 0; i < 60 && (w.status === 'queued' || w.status === 'processing'); i++) {
+      onStatus(w.status);
       await new Promise((r) => setTimeout(r, 3000));
       w = await api.watermark(media.mediaId);
     }
-    if (w.status !== 'ready') return notify(w.status === 'failed' ? 'The server could not make the watermarked video.' : 'Still preparing, try again in a minute.');
+    if (w.status !== 'ready') {
+      return notify(
+        w.status === 'failed'
+          ? 'The server could not make the watermarked video.'
+          : w.status === 'queued'
+            ? 'The server has not started making this video yet. Please try later.'
+            : 'The server is still making this video. Try again in a few minutes.',
+      );
+    }
     url = media.watermarkedUrl = w.downloadUrl;
     name = w.fileName || name;
   }
@@ -352,7 +362,9 @@ export default function PostCard({ post, focus }) {
     }
   };
 
+  const [preparing, setPreparing] = useState(null); // 'queued' | 'processing' while the server makes the video copy
   const download = async () => {
+    if (preparing) return;
     const m = post.media;
     try {
       if (post.type === 'picture') await downloadWatermarked(m.images[0].src, creator.handle);
@@ -363,7 +375,7 @@ export default function PostCard({ post, focus }) {
           window.open(m.src, '_blank');
         }
       } else if (post.type === 'video' && USE_API && m.mediaId) {
-        await downloadServerVideo(m, app.notify);
+        await downloadServerVideo(m, app.notify, setPreparing);
       } else if (post.type === 'video') {
         app.notify('Preparing watermarked video... 0%');
         await downloadWatermarkedVideo(m.src, creator.handle, app.notify);
@@ -371,6 +383,8 @@ export default function PostCard({ post, focus }) {
       }
     } catch (e) {
       app.notify(e?.status ? e.message : 'Could not download this file: the file host must allow cross-origin access (CORS).');
+    } finally {
+      setPreparing(null);
     }
   };
 
@@ -470,7 +484,9 @@ export default function PostCard({ post, focus }) {
         </div>
         {post.media && (
           <button onClick={download}>
-            <Icon name="download" size={18} /> <span className="act-lbl">Download with watermark</span>
+            <Icon name="download" size={18} /> <span className="act-lbl">
+              {preparing === 'queued' ? 'Waiting in queue...' : preparing ? 'Preparing video...' : 'Download with watermark'}
+            </span>
           </button>
         )}
         <button className={saved ? 'on' : ''} onClick={() => app.toggleShortlist(post)}>

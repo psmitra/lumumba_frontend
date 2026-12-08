@@ -17,6 +17,11 @@ function Shell({ title, sub, children, big }) {
         <h1>{title}</h1>
         {sub && <p className="muted">{sub}</p>}
         {children}
+        {/* our other platforms: pictures only, those pages open after login */}
+        <div className="auth-brands">
+          <img src="/brand/biko-radio.png" alt="Biko Radio" />
+          <img src="/brand/sankara-tv.png" alt="Sankara Television" />
+        </div>
       </div>
     </div>
   );

@@ -678,3 +678,8 @@ img, video, canvas { max-width: 100%; }
 .np { position: sticky; top: 70px; z-index: 25; height: 0; display: flex; justify-content: center; align-items: flex-start; }
 .np button { background: var(--blue); color: #fff; font-weight: 700; padding: 9px 18px; border-radius: 20px; box-shadow: 0 6px 18px rgba(10,30,80,.3); }
 .nt-more { width: 100%; padding: 10px; font-weight: 700; color: var(--blue); }
+
+/* ---- page skeleton while the session is checked ---- */
+.ps-lines { display: grid; gap: 14px; padding: 6px; }
+.ps-lines i { display: block; height: 34px; border-radius: 10px; }
+@media (max-width: 800px) { .side .ps-lines { display: none; } .side:has(.ps-lines) { height: 62px; } }

@@ -4,6 +4,7 @@ import { USE_API } from './api/config';
 import { setAuthLostHandler } from './api/client';
 import { auth } from './api/services';
 import { ME } from './data/mock';
+import PageSkeleton from './components/PageSkeleton';
 
 const Ctx = createContext(null);
 export const useAuth = () => useContext(Ctx);
@@ -136,14 +137,7 @@ export function AuthGate({ children }) {
   const { pathname } = useLocation();
   // the login / sign up pages open straight away: they do not need to wait for the session check
   if (status === 'loading' && !PUBLIC.some((p) => pathname.startsWith(p))) {
-    return (
-      <div className="login">
-        <div className="login-card">
-          <img src="/brand/lumumba.png" alt="Lumumba" />
-          <div className="vp-spin" style={{ position: 'static', margin: '24px auto' }} />
-        </div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
   // not a public site: without a session only the login page opens
   if (isGuest && !PUBLIC.some((p) => pathname.startsWith(p))) {

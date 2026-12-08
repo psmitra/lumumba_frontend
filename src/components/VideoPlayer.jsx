@@ -38,7 +38,6 @@ export default function VideoPlayer({ src, poster, handle = 'lumumba', sources }
   const list = sources && sources.length > 1 ? sources : null;
   const [quality, setQuality] = useState('Auto');
   const [menu, setMenu] = useState(false);
-  const [vh, setVh] = useState(0); // real height of the loaded file, used as the label when there is only one version
   const pending = useRef(null); // position / play state to restore after switching quality
   const auto = list ? autoPick(list) : null;
   const active = list ? (quality === 'Auto' ? auto : list.find((x) => x.label === quality)) : null;
@@ -153,7 +152,6 @@ export default function VideoPlayer({ src, poster, handle = 'lumumba', sources }
         onPlaying={() => setWaiting(false)}
         onLoadedMetadata={(e) => {
           const v = e.target;
-          setVh(v.videoHeight);
           // recorded WebM files report an infinite duration until the end is reached once
           if (v.duration === Infinity) v.currentTime = 1e101;
           else setDur(v.duration);
@@ -228,34 +226,25 @@ export default function VideoPlayer({ src, poster, handle = 'lumumba', sources }
             {fmt(cur)} / {fmt(dur)}
           </span>
           <span className="grow" />
-          <div className="vp-q">
-            <button className="vp-speed" onClick={() => setMenu((m) => !m)} aria-label="Quality">
-              {list ? (quality === 'Auto' ? `Auto (${auto.label})` : quality) : vh ? `${vh}p` : 'HD'}
-            </button>
-            {menu && (
-              <div className="vp-menu">
-                <small>Quality</small>
-                {list ? (
-                  ['Auto', ...list.map((x) => x.label)].map((l) => (
+          {/* only when there is something to choose: the API stores one version (the original) of each video */}
+          {list && (
+            <div className="vp-q">
+              <button className="vp-speed" onClick={() => setMenu((m) => !m)} aria-label="Quality">
+                {quality === 'Auto' ? `Auto (${auto.label})` : quality}
+              </button>
+              {menu && (
+                <div className="vp-menu">
+                  <small>Quality</small>
+                  {['Auto', ...list.map((x) => x.label)].map((l) => (
                     <button key={l} className={quality === l ? 'on' : ''} onClick={() => pick(l)}>
                       <span className="vp-tick">{quality === l && <Icon name="check" size={14} />}</span>
                       {l === 'Auto' ? `Auto (${auto.label})` : l}
                     </button>
-                  ))
-                ) : (
-                  <>
-                    <button className="on" onClick={() => setMenu(false)}>
-                      <span className="vp-tick">
-                        <Icon name="check" size={14} />
-                      </span>
-                      {vh ? `${vh}p` : 'Original'} (original)
-                    </button>
-                    <em className="vp-note">Other qualities appear once the server has processed this video.</em>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <button className="vp-speed" onClick={cycleSpeed}>
             {speed}x
           </button>

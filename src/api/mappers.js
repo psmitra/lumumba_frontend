@@ -30,12 +30,19 @@ export function toMe(p) {
 
 const docKind = (a) => (a.mimeType === 'application/pdf' || /\.pdf$/i.test(a.fileName) ? 'pdf' : 'docx');
 
+// smaller versions of a video, once the API sends them: sources: [{ label: '720p', url }]. The original is kept too.
+const toSources = (v) => {
+  if (!v.sources?.length) return undefined;
+  const list = v.sources.map((x) => ({ label: x.label, src: x.url }));
+  return list.some((x) => x.src === v.url) ? list : [...list, { label: 'Original', src: v.url }];
+};
+
 /** PostResponseDto -> post. The first attachment type is the main one, the rest go to `more`. */
 export function toPost(dto) {
   const atts = [...(dto.attachments || [])].sort((a, b) => a.sortOrder - b.sortOrder);
   const ready = atts.filter((a) => a.url);
   const parts = [];
-  ready.filter((a) => a.mediaType === 'video').forEach((v) => parts.push({ type: 'video', media: { src: v.url, poster: v.thumbnailUrl || undefined, mediaId: v.mediaId, watermarkedUrl: v.watermarkedUrl || null, name: v.fileName } }));
+  ready.filter((a) => a.mediaType === 'video').forEach((v) => parts.push({ type: 'video', media: { src: v.url, sources: toSources(v), poster: v.thumbnailUrl || undefined, mediaId: v.mediaId, watermarkedUrl: v.watermarkedUrl || null, name: v.fileName } }));
   const images = ready.filter((a) => a.mediaType === 'image');
   if (images.length) {
     parts.push({ type: 'picture', media: { images: images.map((i) => ({ src: i.url, w: i.width || 1200, h: i.height || 900 })) } });

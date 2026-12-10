@@ -6,11 +6,13 @@ import * as api from '../api/services';
 import { COUNTRIES } from '../data/countries';
 import { PLATFORMS } from '../data/platforms';
 import Icon from '../components/Icon';
+import useCountryLogo from '../components/useCountryLogo';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const digits = (v) => v.replace(/\D/g, '');
 
 function Shell({ title, sub, children, big }) {
+  const countryLogo = useCountryLogo();
   return (
     <div className="login">
       <div className={`login-card auth-card${big ? ' auth-big' : ''}`}>
@@ -19,6 +21,11 @@ function Shell({ title, sub, children, big }) {
         {sub && <p className="muted">{sub}</p>}
         {children}
         <div className="auth-brands">
+          {countryLogo && (
+            <a className="auth-country" href="https://sumduma.com/" target="_blank" rel="noopener">
+              <img src={countryLogo.src} alt={`Sumduma ${countryLogo.name}`} />
+            </a>
+          )}
           {PLATFORMS.map((p) => (
             <a key={p.url} href={p.url} target="_blank" rel="noopener">
               <img src={p.logo} alt={p.name} />
@@ -149,8 +156,7 @@ export function SignupPage() {
       if (signedIn) await completeLogin();
       else setDone(true); // the account exists but sign-in failed: show the login form
     } catch (e2) {
-      const fe = {};
-      (e2.details || []).forEach((d) => d.field && (fe[d.field] = d.message));
+      const fe = api.fieldErrors(e2);
       setErrs(fe);
       setTop(Object.keys(fe).length ? 'Please fix the highlighted fields.' : e2.message || 'Could not create your account');
     } finally {

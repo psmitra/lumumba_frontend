@@ -2,37 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import GifPicker from './GifPicker';
 import { useApp } from '../store';
-import { API_URL, USE_API } from '../api/config';
+import { USE_API } from '../api/config';
 import * as api from '../api/services';
 
 const EMOJIS = ('😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 😏 😌 😴 🤔 🤗 🤭 😐 🙄 😮 😲 🥺 😢 😭 😤 ' +
   '😡 🤯 😱 🥵 🥶 🤢 🤮 🤒 👍 👎 👏 🙌 🙏 🤝 💪 ✌️ 👌 🤞 👋 🫶 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 🔥 ✨ 🎉 ' +
   '🎂 🎁 🌹 🌞 🌍 ⚽ 🏆 🎵 🎬 📷 ☕ 🍕 🇬🇭 👀 💀 🤡').split(' ');
-
-/*
- * The comment API only stores text, so a GIF travels as its link inside the comment body.
- * Only links from our own file server (and KLIPY) are shown as pictures.
- */
-const GIF_HOSTS = ['lulumba-staging.2.24.127.129.sslip.io'];
-const host = (u) => {
-  try {
-    return new URL(u, window.location.origin).hostname;
-  } catch {
-    return '';
-  }
-};
-const trusted = (u) => {
-  if (u.startsWith('blob:')) return !USE_API; // demo mode: the file stays in the browser
-  const h = host(u);
-  return GIF_HOSTS.includes(h) || /(^|\.)klipy\.(com|co)$/.test(h) || h.endsWith('.sumduma.com') || (!!API_URL && h === host(API_URL));
-};
-const isGif = (w) => /^(blob:\S+#\.gif|https?:\/\/\S+\.gif(\?\S*)?)$/i.test(w) && trusted(w);
-
-/** Separates the GIF link (if any) from the words of a comment. */
-export function splitGif(body) {
-  const gif = (body || '').split(/\s+/).find(isGif);
-  return gif ? { text: body.replace(gif, '').trim(), gif } : { text: body, gif: null };
-}
 
 const MAX_MB = 10;
 
@@ -56,13 +31,12 @@ export default function CommentExtras({ onEmoji, onGif, busy, setBusy }) {
     if (!f) return;
     if (f.type !== 'image/gif') return notify('Choose a GIF file');
     if (f.size > MAX_MB * 1024 * 1024) return notify(`The GIF must be smaller than ${MAX_MB} MB`);
-    if (!USE_API) return onGif(`${URL.createObjectURL(f)}#.gif`);
+    if (!USE_API) return onGif({ source: 'upload', url: URL.createObjectURL(f) }); // demo: the file stays in the browser
     setBusy(true);
     try {
       const media = await api.uploadMedia(f, { mediaType: 'image' });
       await api.waitReady(media);
-      if (!isGif(media.fileUrl || '')) throw new Error('The server did not return a GIF link');
-      onGif(media.fileUrl);
+      onGif({ source: 'upload', mediaId: media.id, url: media.fileUrl });
     } catch (err) {
       notify(err.message || 'Could not upload the GIF');
     } finally {
@@ -75,15 +49,19 @@ export default function CommentExtras({ onEmoji, onGif, busy, setBusy }) {
       <button type="button" className="cx-btn" aria-label="Add emoji" aria-expanded={open === 'emoji'} onClick={() => setOpen((o) => (o === 'emoji' ? null : 'emoji'))}>
         <Icon name="smile" size={20} />
       </button>
-      <button type="button" className="cx-btn cx-gif" aria-label="Add GIF" disabled={busy}
-        onClick={() => setOpen((o) => (o === 'gif' ? null : 'gif'))}
+      <button
+        type="button"
+        className="cx-btn cx-gif"
+        aria-label="Add GIF"
+        disabled={busy}
+        onClick={() => (USE_API ? setOpen((o) => (o === 'gif' ? null : 'gif')) : file.current?.click())}
       >
         {busy ? '...' : 'GIF'}
       </button>
       <input ref={file} type="file" accept="image/gif" hidden onChange={pick} />
       {open === 'gif' && (
         <GifPicker
-          onPick={(url) => (onGif(url), setOpen(null))}
+          onPick={(g) => (onGif(g), setOpen(null))}
           onUpload={() => (setOpen(null), file.current?.click())}
         />
       )}
@@ -100,10 +78,15 @@ export default function CommentExtras({ onEmoji, onGif, busy, setBusy }) {
   );
 }
 
-export function GifImage({ src, onRemove }) {
+/** A GIF under a comment. GIPHY gives a much smaller looping MP4 of the same GIF: use it when there is one. */
+export function GifImage({ gif, onRemove }) {
   return (
     <span className="cx-img">
-      <img src={src} alt="GIF" loading="lazy" />
+      {gif.mp4Url ? (
+        <video src={gif.mp4Url} poster={gif.stillUrl || undefined} aria-label={gif.title || 'GIF'} autoPlay loop muted playsInline />
+      ) : (
+        <img src={gif.url} alt={gif.title || 'GIF'} loading="lazy" />
+      )}
       {onRemove && (
         <button type="button" aria-label="Remove GIF" onClick={onRemove}>
           <Icon name="close" size={14} />

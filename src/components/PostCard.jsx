@@ -74,12 +74,12 @@ function startDownload(url, name) {
   a.remove();
 }
 
-/** The server makes the watermarked copy; wait for it, then download it. */
-async function downloadServerVideo(media, notify, onStatus) {
+/** The server makes the watermarked copy (videos and photos); wait for it, then download it. */
+async function downloadServerFile(media, notify, onStatus, fallbackName) {
   let url = media.watermarkedUrl;
-  let name = `lumumba-${(media.name || 'video').replace(/\.\w+$/, '')}.mp4`;
+  let name = fallbackName;
   if (!url) {
-    notify('Preparing watermarked video. It starts downloading when ready.');
+    notify('Preparing the watermarked file. It starts downloading when ready.');
     onStatus('queued');
     let w = await api.watermark(media.mediaId, 'POST');
     for (let i = 0; i < 60 && (w.status === 'queued' || w.status === 'processing'); i++) {
@@ -90,17 +90,17 @@ async function downloadServerVideo(media, notify, onStatus) {
     if (w.status !== 'ready') {
       return notify(
         w.status === 'failed'
-          ? 'The server could not make the watermarked video.'
+          ? 'The server could not make the watermarked file.'
           : w.status === 'queued'
-            ? 'The server has not started making this video yet. Please try later.'
-            : 'The server is still making this video. Try again in a few minutes.',
+            ? 'The server has not started making this file yet. Please try later.'
+            : 'The server is still making this file. Try again in a few minutes.',
       );
     }
     url = media.watermarkedUrl = w.downloadUrl;
     name = w.fileName || name;
   }
   startDownload(url, name);
-  notify('Video download started');
+  notify('Download started');
 }
 
 async function downloadWatermarked(src, handle) {
@@ -367,7 +367,9 @@ export default function PostCard({ post, focus }) {
     if (preparing) return;
     const m = post.media;
     try {
-      if (post.type === 'picture') await downloadWatermarked(m.images[0].src, creator.handle);
+      if (post.type === 'picture' && USE_API && m.images[0].mediaId) {
+        await downloadServerFile(m.images[0], app.notify, setPreparing, 'lumumba-picture.jpg');
+      } else if (post.type === 'picture') await downloadWatermarked(m.images[0].src, creator.handle);
       else if (post.type === 'script') {
         try {
           save(await fetch(m.src).then((r) => r.blob()), `lumumba-document.${m.kind}`); // the uploader's file name stays private
@@ -375,7 +377,7 @@ export default function PostCard({ post, focus }) {
           window.open(m.src, '_blank');
         }
       } else if (post.type === 'video' && USE_API && m.mediaId) {
-        await downloadServerVideo(m, app.notify, setPreparing);
+        await downloadServerFile(m, app.notify, setPreparing, `lumumba-${(m.name || 'video').replace(/\.\w+$/, '')}.mp4`);
       } else if (post.type === 'video') {
         app.notify('Preparing watermarked video... 0%');
         await downloadWatermarkedVideo(m.src, creator.handle, app.notify);
@@ -485,7 +487,7 @@ export default function PostCard({ post, focus }) {
         {post.media && (
           <button onClick={download}>
             <Icon name="download" size={18} /> <span className="act-lbl">
-              {preparing === 'queued' ? 'Waiting in queue...' : preparing ? 'Preparing video...' : 'Download with watermark'}
+              {preparing === 'queued' ? 'Waiting in queue...' : preparing ? 'Preparing file...' : post.type === 'script' ? 'Download' : 'Download with watermark'}
             </span>
           </button>
         )}

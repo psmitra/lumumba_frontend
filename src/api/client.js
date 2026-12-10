@@ -127,3 +127,13 @@ export async function upload(path, formData, onProgress, retry = true) {
     throw e;
   }
 }
+
+/** Field errors from an API error: { firstName: 'firstName should not be empty', ... } */
+export function fieldErrors(error) {
+  const out = {};
+  (error?.details || []).forEach((d) => {
+    const field = d.field || /^(\w+) /.exec(d.message || '')?.[1];
+    if (field && !out[field]) out[field] = d.message;
+  });
+  return out;
+}

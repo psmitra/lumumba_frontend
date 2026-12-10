@@ -3,6 +3,8 @@ import { clearToken, refreshAccessToken, request, setAccessToken, upload } from 
 import { toComment, toMe, toPost, toReply, toUser, toNotification } from './mappers';
 
 /* ---------------- auth ---------------- */
+export { fieldErrors } from './client';
+
 export const auth = {
   /** Browser link: the API redirects to the single sign-on, then back to FRONTEND_URL. */
   loginUrl: ({ silent = false } = {}) => `${API_URL}/auth/login${silent ? '?prompt=none' : ''}`,
@@ -34,6 +36,14 @@ export const auth = {
 
 /* ---------------- my profile ---------------- */
 /** GET /auth/account: name, email, phone, country, state, address as the account keeps them. */
+export const countries = async () => (await request('/countries')).data;
+/** POST /auth/account/image (multipart, field `image`, JPEG or PNG) sets the profile picture; DELETE removes it. */
+export const setAvatar = async (file) => {
+  const fd = new FormData();
+  fd.append('image', file, file.name || 'profile.jpg');
+  return (await upload('/auth/account/image', fd)).data;
+};
+export const removeAvatar = () => request('/auth/account/image', { method: 'DELETE' });
 export const getAccount = async () => (await request('/auth/account')).data;
 /** PATCH /auth/account { firstName, lastName, phone, countryId, stateId, streetAddress, postalCode } (email cannot be changed). */
 export const updateAccount = async (body) => (await request('/auth/account', { method: 'PATCH', body })).data;
@@ -98,16 +108,23 @@ export async function loadLikers(id, { cursor, limit = 20 } = {}) {
 export async function loadComments(postId, { cursor, limit = 5, sort = 'oldest' } = {}) {
   return page(await request(`/posts/${postId}/comments`, { query: { cursor: cursor || undefined, limit, sort } }), toComment);
 }
-export const addComment = async (postId, body, mentions) =>
-  toComment((await request(`/posts/${postId}/comments`, { method: 'POST', body: { body, mentions: mentions?.length ? mentions : undefined } })).data);
-export const editComment = async (id, body) => toComment((await request(`/comments/${id}`, { method: 'PATCH', body: { body } })).data);
+// gif: { giphyId } | { mediaId }. On an edit: undefined keeps the GIF, null removes it. Text may be empty when there is a GIF.
+const content = (body, { mentions, gif } = {}) => ({ body: body || undefined, gif, mentions: mentions?.length ? mentions : undefined });
+export const addComment = async (postId, body, opts) =>
+  toComment((await request(`/posts/${postId}/comments`, { method: 'POST', body: content(body, opts) })).data);
+export const editComment = async (id, body, { gif } = {}) => toComment((await request(`/comments/${id}`, { method: 'PATCH', body: { body: body || '', gif } })).data);
 export const deleteComment = (id) => request(`/comments/${id}`, { method: 'DELETE' });
 export async function loadReplies(commentId, { cursor, limit = 10 } = {}) {
   return page(await request(`/comments/${commentId}/replies`, { query: { cursor: cursor || undefined, limit } }), toReply);
 }
-export const addReply = async (commentId, body, mentions) =>
-  toReply((await request(`/comments/${commentId}/replies`, { method: 'POST', body: { body, mentions: mentions?.length ? mentions : undefined } })).data);
-export const editReply = async (id, body) => toReply((await request(`/replies/${id}`, { method: 'PATCH', body: { body } })).data);
+export const addReply = async (commentId, body, opts) =>
+  toReply((await request(`/comments/${commentId}/replies`, { method: 'POST', body: content(body, opts) })).data);
+export const editReply = async (id, body, { gif } = {}) => toReply((await request(`/replies/${id}`, { method: 'PATCH', body: { body: body || '', gif } })).data);
+/** GIF search through the API (it talks to GIPHY, no key in the browser). Returns { items, nextOffset }. */
+export async function searchGifs(q, offset = 0) {
+  const { data } = await request(q ? '/gifs/search' : '/gifs/trending', { query: { q: q || undefined, limit: 24, offset } });
+  return data;
+}
 export const deleteReply = (id) => request(`/replies/${id}`, { method: 'DELETE' });
 /** PUT likes, DELETE removes the like; both return { liked, likesCount }. */
 export const likeComment = async (id, on) => (await request(`/comments/${id}/like`, { method: on ? 'PUT' : 'DELETE' })).data;

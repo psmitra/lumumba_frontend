@@ -705,7 +705,7 @@ img, video, canvas { max-width: 100%; }
 
 /* ---- other platforms under the login / sign up card ---- */
 .auth-brands { display: flex; justify-content: center; align-items: center; gap: 28px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-.login-card .auth-brands img { width: auto; height: 34px; max-width: calc(50% - 14px); margin: 0; object-fit: contain; }
+.login-card .auth-brands img { width: auto; height: 34px; max-width: calc(33% - 14px); margin: 0; object-fit: contain; }
 
 /* ---- profile photo crop popup ---- */
 .modal.crop { width: min(360px, 100%); max-height: 94vh; overflow: auto; align-items: center; padding-bottom: 14px; gap: 10px; }
@@ -719,3 +719,12 @@ img, video, canvas { max-width: 100%; }
 .crop-btns { display: flex; gap: 10px; justify-content: flex-end; width: 100%; padding: 0 16px; }
 .auth-brands a { display: flex; justify-content: center; min-width: 0; flex: 0 1 auto; }
 .login-card .auth-brands img { max-width: 100%; }
+.cx-img video { display: block; max-width: min(240px, 100%); max-height: 200px; border-radius: 12px; background: #000; }
+/* the country logos have white text: they need a dark background */
+.auth-brands { flex-wrap: wrap; row-gap: 12px; }
+.auth-brands a.auth-country { background: var(--navy); border-radius: 10px; padding: 5px 12px; }
+.login-card .auth-brands a.auth-country img { height: 34px; max-width: 150px; }
+.auth-brands { gap: 12px; flex-wrap: nowrap; }
+.login-card .auth-brands img { height: 28px; }
+.auth-brands a.auth-country { padding: 4px 8px; }
+.login-card .auth-brands a.auth-country img { height: 28px; }

@@ -30,11 +30,10 @@ export function toMe(p) {
 
 const docKind = (a) => (a.mimeType === 'application/pdf' || /\.pdf$/i.test(a.fileName) ? 'pdf' : 'docx');
 
-// smaller versions of a video, once the API sends them: sources: [{ label: '720p', url }]. The original is kept too.
+// the API makes 360p / 480p / 720p copies a little after upload (`qualities`, smallest first); the original stays too
 const toSources = (v) => {
-  if (!v.sources?.length) return undefined;
-  const list = v.sources.map((x) => ({ label: x.label, src: x.url }));
-  return list.some((x) => x.src === v.url) ? list : [...list, { label: 'Original', src: v.url }];
+  const list = (v.qualities || []).filter((q) => q.url).map((q) => ({ label: `${q.quality}p`, src: q.url }));
+  return list.length ? [...list, { label: 'Original', src: v.url }] : undefined;
 };
 
 /** PostResponseDto -> post. The first attachment type is the main one, the rest go to `more`. */
@@ -45,7 +44,7 @@ export function toPost(dto) {
   ready.filter((a) => a.mediaType === 'video').forEach((v) => parts.push({ type: 'video', media: { src: v.url, sources: toSources(v), poster: v.thumbnailUrl || undefined, mediaId: v.mediaId, watermarkedUrl: v.watermarkedUrl || null, name: v.fileName } }));
   const images = ready.filter((a) => a.mediaType === 'image');
   if (images.length) {
-    parts.push({ type: 'picture', media: { images: images.map((i) => ({ src: i.url, w: i.width || 1200, h: i.height || 900 })) } });
+    parts.push({ type: 'picture', media: { images: images.map((i) => ({ src: i.url, w: i.width || 1200, h: i.height || 900, mediaId: i.mediaId, watermarkedUrl: i.watermarkedUrl || null })) } });
   }
   ready.filter((a) => a.mediaType === 'document').forEach((d) => parts.push({ type: 'script', media: { src: d.url, kind: docKind(d), name: d.fileName } }));
   const [first, ...more] = parts;
@@ -84,6 +83,7 @@ export function toComment(dto) {
     isMine: !!dto.isMine,
     isEdited: !!dto.isEdited,
     isDeleted: !!dto.isDeleted,
+    gif: dto.gif || null,
   };
 }
 
@@ -92,7 +92,8 @@ export function toReply(dto) {
   return {
     id: dto.id,
     who: toUser(dto.user),
-    text: dto.body,
+    text: dto.body || '',
+    gif: dto.gif || null,
     at: new Date(dto.createdAt).getTime(),
     likes: dto.likesCount || 0,
     liked: !!dto.isLiked,

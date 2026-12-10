@@ -34,6 +34,7 @@ export default function EditProfile() {
   const [photo, setPhoto] = useState(null); // { file, url } picked but not saved yet
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
+  const [noPhoto, setNoPhoto] = useState(false); // remove the current photo when saving
   const input = useRef(null);
   const [cropping, setCropping] = useState(null); // object URL of the picked file, open in the crop popup
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -60,6 +61,7 @@ export default function EditProfile() {
     if (!file.type.startsWith('image/')) return notify('Choose an image file');
     if (file.size > MAX_MB * 1024 * 1024) return notify(`The photo must be smaller than ${MAX_MB} MB`);
     setCropping(URL.createObjectURL(file));
+    setNoPhoto(false);
   };
   const closeCrop = () => {
     URL.revokeObjectURL(cropping);
@@ -82,6 +84,8 @@ export default function EditProfile() {
     setBusy(true);
     try {
       if (USE_API) {
+        if (photo) await api.setAvatar(photo.file);
+        else if (noPhoto && me.avatarUrl) await api.removeAvatar();
         const body = {
           firstName: f.first.trim(),
           lastName: f.last.trim(),
@@ -95,6 +99,8 @@ export default function EditProfile() {
         // the social profile (name shown on posts) follows the account
         try {
           setMe({ ...me, ...(await api.auth.me()) });
+          setPhoto(null);
+          setNoPhoto(false);
         } catch {
           setMe({ ...me, name: a.name || `${a.firstName} ${a.lastName}` });
         }
@@ -102,10 +108,9 @@ export default function EditProfile() {
         // demo mode: no server, keep the change in memory
         setMe({ ...me, name: `${f.first} ${f.last}`.trim(), email: f.email, countryId: f.country, ...(photo ? { avatarUrl: photo.url } : {}) });
       }
-      notify(photo && USE_API ? 'Saved. The photo is only a preview: the API has no photo upload yet.' : 'Profile saved');
+      notify('Profile saved');
     } catch (e2) {
-      const fe = {};
-      (e2.details || []).forEach((d) => d.field && (fe[d.field] = d.message));
+      const fe = api.fieldErrors(e2);
       setErrs(fe);
       notify(
         e2.status === 403
@@ -119,7 +124,7 @@ export default function EditProfile() {
     }
   };
 
-  const shown = photo ? { ...me, avatarUrl: photo.url } : me;
+  const shown = photo ? { ...me, avatarUrl: photo.url } : noPhoto ? { ...me, avatarUrl: null } : me;
 
   return (
     <>
@@ -135,13 +140,17 @@ export default function EditProfile() {
             <button type="button" className="btn btn-ghost" onClick={() => input.current?.click()}>
               Change photo
             </button>
-            {photo && (
-              <button type="button" className="btn btn-ghost" onClick={() => setPhoto(null)}>
+            {(photo || noPhoto) && (
+              <button type="button" className="btn btn-ghost" onClick={() => (setPhoto(null), setNoPhoto(false))}>
                 Undo
               </button>
             )}
+            {!photo && !noPhoto && me.avatarUrl && (
+              <button type="button" className="btn btn-ghost" onClick={() => setNoPhoto(true)}>
+                Remove photo
+              </button>
+            )}
             <p className="muted small">JPG or PNG, up to {MAX_MB} MB.</p>
-            {USE_API && <p className="fld-err">Saving a photo is not available yet. The photo you pick is only a preview.</p>}
           </div>
           <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
         </div>

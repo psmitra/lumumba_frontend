@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon, { Avatar } from './Icon';
 import MentionField, { renderMentions } from './Mention';
-import CommentExtras, { GifImage, splitGif } from './CommentExtras';
+import CommentExtras, { GifImage } from './CommentExtras';
 import { commentOverrides, directory, people } from '../data/mock';
 import { useApp } from '../store';
 
@@ -59,9 +59,9 @@ function seed(post) {
   });
 }
 
-export function CommentBox({ me, users, placeholder, initial = '', autoFocus, onSend, onCancel, tick }) {
-  const [v, setV] = useState(() => splitGif(initial).text);
-  const [gif, setGif] = useState(() => splitGif(initial).gif);
+export function CommentBox({ me, users, placeholder, initial = '', initialGif = null, autoFocus, onSend, onCancel, tick }) {
+  const [v, setV] = useState(initial);
+  const [gif, setGif] = useState(initialGif); // { source, giphyId | mediaId, url, ... }
   const [busy, setBusy] = useState(false); // a GIF is uploading
   const ref = useRef(null);
   useEffect(() => {
@@ -71,14 +71,17 @@ export function CommentBox({ me, users, placeholder, initial = '', autoFocus, on
     }
   }, [autoFocus, tick]); // eslint-disable-line
 
-  const body = [v.trim(), gif].filter(Boolean).join('\n');
-  const empty = busy || !body || body === initial.trim();
+  const text = v.trim();
+  const gifChanged = gif !== initialGif;
+  const empty = busy || (!text && !gif) || (text === initial.trim() && !gifChanged);
   const submit = (e) => {
     e.preventDefault();
     if (empty) return;
-    onSend(body);
-    setV(splitGif(initial).text);
-    setGif(splitGif(initial).gif);
+    // what the API wants for the GIF: undefined = keep as it is, null = remove, { giphyId } or { mediaId } = a new one
+    const input = !gifChanged ? undefined : !gif ? null : gif.source === 'giphy' ? { giphyId: gif.giphyId } : { mediaId: gif.mediaId };
+    onSend(text, input, gif);
+    setV(initial);
+    setGif(initialGif);
   };
   const addEmoji = (emoji) => {
     const el = ref.current;
@@ -106,14 +109,14 @@ export function CommentBox({ me, users, placeholder, initial = '', autoFocus, on
       <button className="icon-btn" aria-label="Send" disabled={empty}>
         <Icon name="send" size={18} />
       </button>
-      {gif && <GifImage src={gif} onRemove={() => setGif(null)} />}
+      {gif && <GifImage gif={gif} onRemove={() => setGif(null)} />}
     </form>
   );
 }
 
 export function Item({ c, me, users, isReply, flash, noLike, onLike, onReply, onEdit, onDelete }) {
   const mine = c.who.id === me.id;
-  const { text, gif } = splitGif(c.text);
+  const gif = c.gif;
   return (
     <div className={`cmt ${flash === c.id ? 'flash' : ''}`} id={`c-${c.id}`}>
       <Link to={`/creator/${c.who.id}`}>
@@ -124,11 +127,11 @@ export function Item({ c, me, users, isReply, flash, noLike, onLike, onReply, on
           <Link to={`/creator/${c.who.id}`} className="cmt-name">
             {c.who.name}
           </Link>
-          <span>{renderMentions(text, users)}</span>
+          {c.text && <span>{renderMentions(c.text, users)}</span>}
         </div>
         {gif && (
           <div>
-            <GifImage src={gif} />
+            <GifImage gif={gif} />
           </div>
         )}
         <div className="cmt-meta">
@@ -201,14 +204,14 @@ export default function Comments({ post, me, focusTick, focus, onDelta }) {
       return rid ? { ...c, replies: c.replies.map((r) => (r.id === rid ? t(r) : r)) } : t(c);
     });
 
-  const add = (text) => {
-    setList((l) => [...l, { id: `m${Date.now()}`, who: me, text, at: Date.now(), likes: 0, liked: false, replies: [], mine: true }]);
+  const add = (text, _input, gif) => {
+    setList((l) => [...l, { id: `m${Date.now()}`, who: me, text, gif, at: Date.now(), likes: 0, liked: false, replies: [], mine: true }]);
     onDelta(1);
   };
-  const reply = (cid, text) => {
+  const reply = (cid, text, _input, gif) => {
     map(cid, (c) => ({
       ...c,
-      replies: [...c.replies, { id: `r${Date.now()}`, who: me, text, at: Date.now(), likes: 0, liked: false }],
+      replies: [...c.replies, { id: `r${Date.now()}`, who: me, text, gif, at: Date.now(), likes: 0, liked: false }],
     }));
     setOpen((o) => ({ ...o, [cid]: true }));
     setReplyTo(null);
@@ -259,7 +262,7 @@ export default function Comments({ post, me, focusTick, focus, onDelta }) {
             tick={replyTo.tick}
             initial={`@${replyTo.name} `}
             placeholder="Write a reply..."
-            onSend={(t) => reply(c.id, t)}
+            onSend={(t, i, g) => reply(c.id, t, i, g)}
             onCancel={() => setReplyTo(null)}
           />
         )}

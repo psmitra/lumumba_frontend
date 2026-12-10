@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-const OUT = 512; // size of the saved square photo
+const OUT = 800; // size of the saved square photo
 const BOX = Math.min(280, window.innerWidth - 64); // size of the crop area on screen
 const MAX_ZOOM = 4;
 

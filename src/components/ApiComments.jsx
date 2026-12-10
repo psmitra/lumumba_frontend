@@ -96,18 +96,18 @@ export default function ApiComments({ post, me, focus, focusTick, onDelta }) {
     }
   };
 
-  const addTop = async (text) => {
+  const addTop = async (text, gif) => {
     try {
-      const c = await api.addComment(post.id, text, mentionIds(text, users));
+      const c = await api.addComment(post.id, text, { mentions: mentionIds(text, users), gif });
       setList((l) => [...l, c]);
       onDelta(1);
     } catch (e) {
       fail(e);
     }
   };
-  const addRep = async (cid, text) => {
+  const addRep = async (cid, text, gif) => {
     try {
-      await api.addReply(cid, text, mentionIds(text, users));
+      await api.addReply(cid, text, { mentions: mentionIds(text, users), gif });
       bumpReplies(cid, 1);
       setReplyTo(null);
       onDelta(1);
@@ -156,26 +156,26 @@ export default function ApiComments({ post, me, focus, focusTick, onDelta }) {
     }
   };
 
-  const saveTop = async (c, text) => {
+  const saveTop = async (c, text, gif) => {
     try {
-      const u = await api.editComment(c.id, text);
-      setList((l) => l.map((x) => (x.id === c.id ? { ...x, text: u.text } : x)));
+      const u = await api.editComment(c.id, text, { gif });
+      setList((l) => l.map((x) => (x.id === c.id ? { ...x, text: u.text, gif: u.gif } : x)));
       setEditing(null);
     } catch (e) {
       fail(e);
     }
   };
-  const saveRep = async (cid, r, text) => {
+  const saveRep = async (cid, r, text, gif) => {
     try {
-      const u = await api.editReply(r.id, text);
-      patchRep(cid, { items: rep[cid].items.map((x) => (x.id === r.id ? { ...x, text: u.text } : x)) });
+      const u = await api.editReply(r.id, text, { gif });
+      patchRep(cid, { items: rep[cid].items.map((x) => (x.id === r.id ? { ...x, text: u.text, gif: u.gif } : x)) });
       setEditing(null);
     } catch (e) {
       fail(e);
     }
   };
   const editBox = (c, onSend) => (
-    <CommentBox me={me} users={users} autoFocus initial={c.text} placeholder="Edit..." onSend={onSend} onCancel={() => setEditing(null)} />
+    <CommentBox me={me} users={users} autoFocus initial={c.text} initialGif={c.gif} placeholder="Edit..." onSend={onSend} onCancel={() => setEditing(null)} />
   );
 
   const row = (c) => {
@@ -183,7 +183,7 @@ export default function ApiComments({ post, me, focus, focusTick, onDelta }) {
     return (
       <div key={c.id} className="cmt-thread">
         {editing === c.id ? (
-          editBox(c, (t) => saveTop(c, t))
+          editBox(c, (t, g) => saveTop(c, t, g))
         ) : (
           <Item
             c={c}
@@ -206,7 +206,7 @@ export default function ApiComments({ post, me, focus, focusTick, onDelta }) {
           {r?.open &&
             r.items.map((x) =>
               editing === x.id ? (
-                <div key={x.id}>{editBox(x, (t) => saveRep(c.id, x, t))}</div>
+                <div key={x.id}>{editBox(x, (t, g) => saveRep(c.id, x, t, g))}</div>
               ) : (
                 <Item
                   key={x.id}
@@ -236,7 +236,7 @@ export default function ApiComments({ post, me, focus, focusTick, onDelta }) {
               tick={replyTo.tick}
               initial={`@${replyTo.name} `}
               placeholder="Write a reply..."
-              onSend={(t) => addRep(c.id, t)}
+              onSend={(t, g) => addRep(c.id, t, g)}
               onCancel={() => setReplyTo(null)}
             />
           )}

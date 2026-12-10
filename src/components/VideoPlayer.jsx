@@ -14,8 +14,10 @@ let wantSound = false;
 // picks a sensible default rendition from the connection; falls back to the first one
 const autoPick = (list) => {
   const c = navigator.connection;
-  const want = c?.saveData || (c?.downlink && c.downlink < 1.5) ? '360p' : '720p';
-  return list.find((s) => s.label === want) || list[0];
+  const slow = c?.saveData || (c?.downlink && c.downlink < 1.5);
+  const sizes = list.filter((s) => /^\d+p$/.test(s.label)).sort((a, b) => parseInt(a.label) - parseInt(b.label));
+  if (!sizes.length) return list[0];
+  return slow ? sizes[0] : sizes.find((s) => s.label === '720p') || sizes[sizes.length - 1];
 };
 
 export default function VideoPlayer({ src, poster, handle = 'lumumba', sources }) {

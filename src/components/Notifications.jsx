@@ -14,9 +14,6 @@ const ago = (t) => {
   return `${Math.round(m / 1440)}d`;
 };
 
-// a comment quote may contain the link of a GIF: show the word instead
-const GIF_LINK = /(blob:|https?:\/\/)\S*(\.gif|sslip\.io|klipy)\S*/gi;
-
 /** Notification rows with All / Unread tabs. Used in the bell dropdown and on the Notifications page. */
 export function NotificationList({ limit, onNavigate }) {
   const { notifs, markRead, markAllRead, unread, moreNotifs } = useApp();
@@ -63,7 +60,7 @@ export function NotificationList({ limit, onNavigate }) {
               <span>
                 <b>{n.who.name}</b> {n.text}
               </span>
-              {n.quote && <span className="nt-quote">{n.quote.replace(GIF_LINK, 'GIF')}</span>}
+              {n.quote && <span className="nt-quote">{n.quote}</span>}
               <small className={n.read ? '' : 'new'}>{ago(n.at)}</small>
             </span>
             {!n.read && <i className="nt-dot" />}

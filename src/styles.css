@@ -676,7 +676,7 @@ img, video, canvas { max-width: 100%; }
 
 /* ---- "new posts" button over the feed ---- */
 .np { position: sticky; top: 70px; z-index: 25; height: 0; display: flex; justify-content: center; align-items: flex-start; }
-.np button { background: var(--blue); color: #fff; font-weight: 700; padding: 9px 18px; border-radius: 20px; box-shadow: 0 6px 18px rgba(10,30,80,.3); }
+.np button { background: #16a34a; color: #fff; font-weight: 700; padding: 9px 18px; border-radius: 20px; box-shadow: 0 6px 18px rgba(10,80,30,.35); }
 .nt-more { width: 100%; padding: 10px; font-weight: 700; color: var(--blue); }
 
 /* ---- page skeleton while the session is checked ---- */
@@ -736,3 +736,4 @@ img, video, canvas { max-width: 100%; }
 /* the @mention list must not be cut off by the card or hidden behind the next post */
 .card.composer { overflow: visible; z-index: 30; }
 .composer .mention-menu { z-index: 40; max-height: 240px; overflow-y: auto; }
+.gp-foot { justify-content: flex-end; }

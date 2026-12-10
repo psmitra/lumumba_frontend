@@ -60,7 +60,7 @@ export function NotificationList({ limit, onNavigate }) {
               <span>
                 <b>{n.who.name}</b> {n.text}
               </span>
-              {n.quote && <span className="nt-quote">{n.quote}</span>}
+              {n.quote && <span className="nt-quote">{n.quote.replace(/https?:\/\/\S*klipy\.\S*/gi, 'GIF')}</span>}
               <small className={n.read ? '' : 'new'}>{ago(n.at)}</small>
             </span>
             {!n.read && <i className="nt-dot" />}

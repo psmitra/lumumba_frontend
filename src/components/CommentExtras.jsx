@@ -11,6 +11,16 @@ const EMOJIS = ('😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 😉 😍 �
 
 const MAX_MB = 10;
 
+// A KLIPY GIF has no place in the API's `gif` field, so its link travels inside the comment text and is shown as a GIF.
+const KLIPY_LINK = /https:\/\/(?:[\w-]+\.)*klipy\.(?:com|co)\/\S+/i;
+export const klipyLink = (url) => /^https:\/\/(?:[\w-]+\.)*klipy\.(?:com|co)\//i.test(url || '');
+/** Splits a comment text into the words and the KLIPY GIF (if it carries one). */
+export function splitKlipy(body) {
+  const m = KLIPY_LINK.exec(body || '');
+  if (!m) return { text: body || '', gif: null };
+  return { text: (body.slice(0, m.index) + body.slice(m.index + m[0].length)).trim(), gif: { source: 'klipy', url: m[0], title: 'GIF' } };
+}
+
 /** Emoji and GIF buttons of the comment box. */
 export default function CommentExtras({ onEmoji, onGif, busy, setBusy }) {
   const { notify } = useApp();
@@ -60,10 +70,7 @@ export default function CommentExtras({ onEmoji, onGif, busy, setBusy }) {
       </button>
       <input ref={file} type="file" accept="image/gif" hidden onChange={pick} />
       {open === 'gif' && (
-        <GifPicker
-          onPick={(g) => (onGif(g), setOpen(null))}
-          onUpload={() => (setOpen(null), file.current?.click())}
-        />
+        <GifPicker onPick={(g) => (onGif(g), setOpen(null))} />
       )}
       {open === 'emoji' && (
         <div className="cx-pop" onKeyDown={(e) => e.key === 'Escape' && setOpen(null)}>

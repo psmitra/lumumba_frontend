@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon, { Avatar } from './Icon';
 import MentionField, { renderMentions } from './Mention';
-import CommentExtras, { GifImage } from './CommentExtras';
+import CommentExtras, { GifImage, splitKlipy } from './CommentExtras';
 import { commentOverrides, directory, people } from '../data/mock';
 import { useApp } from '../store';
 
@@ -60,8 +60,10 @@ function seed(post) {
 }
 
 export function CommentBox({ me, users, placeholder, initial = '', initialGif = null, autoFocus, onSend, onCancel, tick }) {
-  const [v, setV] = useState(initial);
-  const [gif, setGif] = useState(initialGif); // { source, giphyId | mediaId, url, ... }
+  const [k] = useState(() => splitKlipy(initial)); // a KLIPY GIF is a link inside the text
+  const [startGif] = useState(() => initialGif || k.gif);
+  const [v, setV] = useState(k.text);
+  const [gif, setGif] = useState(startGif); // { source, giphyId | mediaId | klipy url, ... }
   const [busy, setBusy] = useState(false); // a GIF is uploading
   const ref = useRef(null);
   useEffect(() => {
@@ -72,16 +74,17 @@ export function CommentBox({ me, users, placeholder, initial = '', initialGif = 
   }, [autoFocus, tick]); // eslint-disable-line
 
   const text = v.trim();
-  const gifChanged = gif !== initialGif;
-  const empty = busy || (!text && !gif) || (text === initial.trim() && !gifChanged);
+  const gifChanged = gif !== startGif;
+  const empty = busy || (!text && !gif) || (text === k.text.trim() && !gifChanged);
   const submit = (e) => {
     e.preventDefault();
     if (empty) return;
     // what the API wants for the GIF: undefined = keep as it is, null = remove, { giphyId } or { mediaId } = a new one
-    const input = !gifChanged ? undefined : !gif ? null : gif.source === 'giphy' ? { giphyId: gif.giphyId } : { mediaId: gif.mediaId };
-    onSend(text, input, gif);
-    setV(initial);
-    setGif(initialGif);
+    const klipy = gif?.source === 'klipy';
+    const input = !gifChanged ? undefined : !gif || klipy ? null : gif.source === 'giphy' ? { giphyId: gif.giphyId } : { mediaId: gif.mediaId };
+    onSend(klipy ? `${text}\n${gif.url}`.trim() : text, input, gif);
+    setV(k.text);
+    setGif(startGif);
   };
   const addEmoji = (emoji) => {
     const el = ref.current;
@@ -116,7 +119,8 @@ export function CommentBox({ me, users, placeholder, initial = '', initialGif = 
 
 export function Item({ c, me, users, isReply, flash, noLike, onLike, onReply, onEdit, onDelete }) {
   const mine = c.who.id === me.id;
-  const gif = c.gif;
+  const k = splitKlipy(c.text);
+  const gif = c.gif || k.gif;
   return (
     <div className={`cmt ${flash === c.id ? 'flash' : ''}`} id={`c-${c.id}`}>
       <Link to={`/creator/${c.who.id}`}>
@@ -127,7 +131,7 @@ export function Item({ c, me, users, isReply, flash, noLike, onLike, onReply, on
           <Link to={`/creator/${c.who.id}`} className="cmt-name">
             {c.who.name}
           </Link>
-          {c.text && <span>{renderMentions(c.text, users)}</span>}
+          {k.text && <span>{renderMentions(k.text, users)}</span>}
         </div>
         {gif && (
           <div>

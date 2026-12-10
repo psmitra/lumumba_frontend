@@ -728,3 +728,11 @@ img, video, canvas { max-width: 100%; }
 .login-card .auth-brands img { height: 28px; }
 .auth-brands a.auth-country { padding: 4px 8px; }
 .login-card .auth-brands a.auth-country img { height: 28px; }
+/* three logo boxes of the same size, each with a navy border */
+.auth-brands { align-items: stretch; gap: 10px; }
+.auth-brands a, .auth-brands a.auth-country { flex: 1 1 0; align-items: center; height: 48px; padding: 6px 8px; border: 2px solid var(--navy); border-radius: 10px; background: #fff; box-sizing: border-box; }
+.auth-brands a.auth-country { background: var(--navy); }
+.login-card .auth-brands img, .login-card .auth-brands a.auth-country img { height: auto; max-height: 100%; width: auto; max-width: 100%; object-fit: contain; }
+/* the @mention list must not be cut off by the card or hidden behind the next post */
+.card.composer { overflow: visible; z-index: 30; }
+.composer .mention-menu { z-index: 40; max-height: 240px; overflow-y: auto; }

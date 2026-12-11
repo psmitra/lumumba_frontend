@@ -737,3 +737,5 @@ img, video, canvas { max-width: 100%; }
 .card.composer { overflow: visible; z-index: 30; }
 .composer .mention-menu { z-index: 40; max-height: 240px; overflow-y: auto; }
 .gp-foot { justify-content: flex-end; }
+.auth-tagline { margin: 14px 0 18px; font-size: 20px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--navy); }
+.auth-tagline { text-align: center; }

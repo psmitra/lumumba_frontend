@@ -17,8 +17,8 @@ function Shell({ title, sub, children, big }) {
     <div className="login">
       <div className={`login-card auth-card${big ? ' auth-big' : ''}`}>
         <img src="/brand/lumumba.png" alt="Lumumba" />
-        <h1>{title}</h1>
-        {sub && <p className="muted">{sub}</p>}
+        {title && <h1>{title}</h1>}
+        {sub && <p className={title ? 'muted' : 'auth-tagline'}>{sub}</p>}
         {children}
         <div className="auth-brands">
           {countryLogo && (
@@ -91,7 +91,7 @@ export function LoginPage() {
   };
 
   return (
-    <Shell title={state?.why ? `Sign in to ${state.why}` : 'Welcome to Lumumba'} sub="Connect, create, explore.">
+    <Shell title={state?.why ? `Sign in to ${state.why}` : ''} sub="Connect, create, explore.">
       <form className="auth-form" onSubmit={submit} noValidate>
         <Field label="Email">
           <input className="inputs" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="Email" />

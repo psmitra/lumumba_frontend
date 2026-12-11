@@ -109,17 +109,19 @@ export async function loadComments(postId, { cursor, limit = 5, sort = 'oldest' 
   return page(await request(`/posts/${postId}/comments`, { query: { cursor: cursor || undefined, limit, sort } }), toComment);
 }
 // gif: { giphyId } | { mediaId }. On an edit: undefined keeps the GIF, null removes it. Text may be empty when there is a GIF.
-const content = (body, { mentions, gif } = {}) => ({ body: body || undefined, gif: gif || undefined, mentions: mentions?.length ? mentions : undefined });
+// the server wants some text with a GIF, so a GIF-only comment carries an invisible character (removed again when shown)
+const GIF_ONLY = '\u200b';
+const content = (body, { mentions, gif } = {}) => ({ body: body || (gif ? GIF_ONLY : undefined), gif: gif || undefined, mentions: mentions?.length ? mentions : undefined });
 export const addComment = async (postId, body, opts) =>
   toComment((await request(`/posts/${postId}/comments`, { method: 'POST', body: content(body, opts) })).data);
-export const editComment = async (id, body, { gif } = {}) => toComment((await request(`/comments/${id}`, { method: 'PATCH', body: { body: body || '', gif } })).data);
+export const editComment = async (id, body, { gif } = {}) => toComment((await request(`/comments/${id}`, { method: 'PATCH', body: { body: body || (gif !== null ? GIF_ONLY : ''), gif } })).data);
 export const deleteComment = (id) => request(`/comments/${id}`, { method: 'DELETE' });
 export async function loadReplies(commentId, { cursor, limit = 10 } = {}) {
   return page(await request(`/comments/${commentId}/replies`, { query: { cursor: cursor || undefined, limit } }), toReply);
 }
 export const addReply = async (commentId, body, opts) =>
   toReply((await request(`/comments/${commentId}/replies`, { method: 'POST', body: content(body, opts) })).data);
-export const editReply = async (id, body, { gif } = {}) => toReply((await request(`/replies/${id}`, { method: 'PATCH', body: { body: body || '', gif } })).data);
+export const editReply = async (id, body, { gif } = {}) => toReply((await request(`/replies/${id}`, { method: 'PATCH', body: { body: body || (gif !== null ? GIF_ONLY : ''), gif } })).data);
 /** GIF search through the API (it talks to GIPHY, no key in the browser). Returns { items, nextOffset }. */
 export async function searchGifs(q, offset = 0) {
   const { data } = await request(q ? '/gifs/search' : '/gifs/trending', { query: { q: q || undefined, limit: 24, offset } });

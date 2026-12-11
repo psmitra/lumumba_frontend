@@ -74,7 +74,7 @@ export function toComment(dto) {
   return {
     id: dto.id,
     who: toUser(dto.user),
-    text: dto.isDeleted ? '[deleted]' : dto.body || '',
+    text: dto.isDeleted ? '[deleted]' : (dto.body || '').replace(/\u200b/g, ''),
     at: new Date(dto.createdAt).getTime(),
     likes: dto.likesCount || 0,
     liked: !!dto.isLiked,
@@ -92,7 +92,7 @@ export function toReply(dto) {
   return {
     id: dto.id,
     who: toUser(dto.user),
-    text: dto.body || '',
+    text: (dto.body || '').replace(/\u200b/g, ''),
     gif: dto.gif || null,
     at: new Date(dto.createdAt).getTime(),
     likes: dto.likesCount || 0,

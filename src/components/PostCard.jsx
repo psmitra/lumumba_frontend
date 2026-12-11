@@ -90,7 +90,7 @@ async function downloadServerFile(media, notify, onStatus, fallbackName) {
     if (w.status !== 'ready') {
       return notify(
         w.status === 'failed'
-          ? 'The server could not make the watermarked file.'
+          ? 'The server could not make the watermarked file (a password-protected PDF cannot be watermarked).'
           : w.status === 'queued'
             ? 'The server has not started making this file yet. Please try later.'
             : 'The server is still making this file. Try again in a few minutes.',
@@ -370,7 +370,9 @@ export default function PostCard({ post, focus }) {
       if (post.type === 'picture' && USE_API && m.images[0].mediaId) {
         await downloadServerFile(m.images[0], app.notify, setPreparing, 'lumumba-picture.jpg');
       } else if (post.type === 'picture') await downloadWatermarked(m.images[0].src, creator.handle);
-      else if (post.type === 'script') {
+      else if (post.type === 'script' && USE_API && m.mediaId) {
+        await downloadServerFile(m, app.notify, setPreparing, `lumumba-document.${m.kind}`);
+      } else if (post.type === 'script') {
         try {
           save(await fetch(m.src).then((r) => r.blob()), `lumumba-document.${m.kind}`); // the uploader's file name stays private
         } catch {
@@ -487,7 +489,7 @@ export default function PostCard({ post, focus }) {
         {post.media && (
           <button onClick={download}>
             <Icon name="download" size={18} /> <span className="act-lbl">
-              {preparing === 'queued' ? 'Waiting in queue...' : preparing ? 'Preparing file...' : post.type === 'script' ? 'Download' : 'Download with watermark'}
+              {preparing === 'queued' ? 'Waiting in queue...' : preparing ? 'Preparing file...' : post.type === 'script' && !(USE_API && post.media?.mediaId) ? 'Download' : 'Download with watermark'}
             </span>
           </button>
         )}

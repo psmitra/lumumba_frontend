@@ -46,7 +46,7 @@ export function toPost(dto) {
   if (images.length) {
     parts.push({ type: 'picture', media: { images: images.map((i) => ({ src: i.url, w: i.width || 1200, h: i.height || 900, mediaId: i.mediaId, watermarkedUrl: i.watermarkedUrl || null })) } });
   }
-  ready.filter((a) => a.mediaType === 'document').forEach((d) => parts.push({ type: 'script', media: { src: d.url, kind: docKind(d), name: d.fileName } }));
+  ready.filter((a) => a.mediaType === 'document').forEach((d) => parts.push({ type: 'script', media: { src: d.url, kind: docKind(d), name: d.fileName, mediaId: d.mediaId, watermarkedUrl: d.watermarkedUrl || null } }));
   const [first, ...more] = parts;
   return {
     id: dto.id,

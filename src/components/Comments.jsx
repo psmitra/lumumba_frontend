@@ -131,7 +131,7 @@ export function Item({ c, me, users, isReply, flash, noLike, onLike, onReply, on
           <Link to={`/creator/${c.who.id}`} className="cmt-name">
             {c.who.name}
           </Link>
-          {k.text && <span>{renderMentions(k.text, users)}</span>}
+          {k.text && <span>{renderMentions(k.text, [...users, me])}</span>}
         </div>
         {gif && (
           <div>

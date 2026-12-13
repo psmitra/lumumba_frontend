@@ -498,6 +498,13 @@ export default function PostCard({ post, focus }) {
         </button>
       </div>
 
+      {!cmtOpen && (
+        <button className="cmt-stub" onClick={openComments}>
+          <Avatar who={app.me} size={30} />
+          <span>Write a comment...</span>
+        </button>
+      )}
+
       {likesOpen && <LikesModal post={post} liked={liked} me={app.me} onClose={() => setLikesOpen(false)} />}
       {seen && (
         <div style={{ display: cmtOpen ? 'block' : 'none' }}>

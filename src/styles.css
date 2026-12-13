@@ -739,3 +739,38 @@ img, video, canvas { max-width: 100%; }
 .gp-foot { justify-content: flex-end; }
 .auth-tagline { margin: 14px 0 18px; font-size: 20px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--navy); }
 .auth-tagline { text-align: center; }
+
+/* ---- client design guide: clearer sections and text ---- */
+:root { --muted: #4a5a78; --line: #cdd8ea; }
+.card { border: 1px solid var(--line); border-radius: 10px; }
+.post-stats.muted, .post-actions button { color: var(--text); }
+.post-actions button.on { color: var(--blue); }
+.card.composer { border: 2px solid var(--blue); box-shadow: 0 4px 16px rgba(26,91,216,.2); }
+.composer textarea { background: #fff; border: 1.5px solid #8fa8d8; }
+.composer textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,91,216,.15); }
+.composer textarea::placeholder { color: var(--muted); }
+.composer-bar .btn-yellow:disabled { opacity: 1; }
+
+/* ---- slightly rounded corners everywhere ---- */
+.search form, .composer textarea, .cmt-b, .cmt-pill, .cmt-form input, .chip, .np button, .edp-chips button { border-radius: 8px; }
+.post .imgs, .post .vp, .post .ds { margin: 8px 10px 0; border-radius: 10px; overflow: hidden; }
+.vp:fullscreen, .ds:fullscreen { margin: 0; border-radius: 0; }
+
+/* ---- phones: the page must not slide sideways ---- */
+html, body { max-width: 100%; overscroll-behavior-x: none; }
+@supports not (overflow: clip) { body { overflow-x: hidden; } }
+#root { overflow-x: clip; }
+.post-who, .post-title, .post-text, .cmt-b { min-width: 0; overflow-wrap: anywhere; }
+/* iPhone zooms into any field smaller than 16px and the zoomed page can then be dragged sideways */
+@media (max-width: 800px) { input, textarea, select { font-size: 16px !important; } }
+@media (max-width: 800px) { .composer textarea::placeholder { font-size: 13px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+
+/* ---- design guide: comment box under every post, stronger text ---- */
+.cmt-stub { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 14px 12px; text-align: left; }
+.cmt-stub > span:last-child { flex: 1; min-width: 0; padding: 8px 14px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.cmt-stub:hover > span:last-child { border-color: var(--blue); }
+.post-text.caption { font-size: 15.5px; font-weight: 600; }
+.nav-desk .nav-i, .side .nav-i { font-weight: 700; }
+@media (min-width: 801px) { .side .nav-i { font-size: 15px; } }
+.sl h3 { font-size: 17px; }
+.page-title { font-size: 24px; }

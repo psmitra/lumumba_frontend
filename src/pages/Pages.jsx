@@ -20,7 +20,7 @@ function TypedFeed({ type, title, composer = true }) {
       USE_API
         ? async (cursor) => {
             try {
-              return await api.loadFeed(type === 'all' ? 'home' : type, { cursor });
+              return await api.loadFeed(type === 'all' ? 'latest' : type, { cursor }); // newest first: /feed/home pins my own posts
             } catch (e) {
               if (GUEST_PREVIEW && e.status === 401) {
                 // signed-out visitor and the API wants a token: show sample posts (marked so actions ask to sign in)
@@ -49,7 +49,7 @@ function TypedFeed({ type, title, composer = true }) {
       <Feed
         key={`${type}-${refresh.round}`}
         loader={loader}
-        prepend={[...mine, ...top.filter((p) => !mine.some((m) => m.id === p.id))]}
+        prepend={[...mine, ...top.filter((p) => !mine.some((m) => m.id === p.id))].sort((a, b) => b.createdAt - a.createdAt)}
       />
     </>
   );

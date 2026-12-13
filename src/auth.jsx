@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { USE_API } from './api/config';
 import { setAuthLostHandler } from './api/client';
 import { auth } from './api/services';
@@ -17,7 +17,6 @@ const authError = () => new URLSearchParams(window.location.search).get('auth_er
 // where to come back to after the sign-in round trip
 const RETURN = 'lumumba.return';
 const rememberPage = () => {
-  if (PUBLIC.some((p) => window.location.pathname.startsWith(p))) return; // keep the page the user came from
   try {
     sessionStorage.setItem(RETURN, window.location.pathname + window.location.search);
   } catch {
@@ -43,7 +42,6 @@ export function AuthProvider({ children }) {
   const nav = useNavigate();
   const [state, setState] = useState(USE_API ? { status: 'loading', me: null } : { status: 'authed', me: ME });
   const [raw] = useState(authError);
-  const error = raw === 'login_required' ? null : raw;
 
   useEffect(() => {
     if (!USE_API) return;
@@ -70,43 +68,28 @@ export function AuthProvider({ children }) {
     if (raw) window.history.replaceState(null, '', window.location.pathname);
   }, [raw]);
 
-  /** after a password login / sign-up: load my profile and go back to where I was */
-  const completeLogin = useCallback(async () => {
-    const me = await auth.me();
-    setState({ status: 'authed', me });
-    nav(takeReturn() || '/', { replace: true });
-  }, [nav]);
   const setMe = useCallback((me) => setState((s) => ({ ...s, me })), []);
 
-  const login = useCallback(() => {
-    rememberPage();
-    window.location.href = auth.loginUrl();
-  }, []);
-
-  const goLogin = useCallback(() => {
-    rememberPage();
-    nav('/login');
-  }, [nav]);
+  const login = useCallback(() => goSignIn(), []);
+  const goLogin = login;
 
   const isGuest = USE_API && state.status !== 'authed';
-  /** true when the action may go ahead; for a guest it opens the /login page and returns false */
+  /** true when the action may go ahead; a guest is sent to sign in */
   const ask = useCallback(
-    (what) => {
+    () => {
       if (!isGuest) return true;
-      rememberPage();
-      nav('/login', { state: { why: what } });
+      goSignIn();
       return false;
     },
-    [isGuest, nav],
+    [isGuest],
   );
 
   const value = useMemo(
     () => ({
       ...state,
-      error,
+      authError: raw, // ?auth_error=... from the sign-in round trip
       isGuest,
       ask,
-      completeLogin,
       setMe,
       login,
       goLogin,
@@ -116,10 +99,12 @@ export function AuthProvider({ children }) {
         } catch {
           /* signed out locally either way */
         }
-        setState({ status: 'anon', me: null });
+        // signing in again would be silent while sumduma.com still knows the user, so leave for that site
+        if (USE_API) window.location.href = HOME_SITE;
+        else setState({ status: 'anon', me: null });
       },
     }),
-    [state, error, isGuest, ask, completeLogin, setMe, login, goLogin],
+    [state, raw, isGuest, ask, setMe, login, goLogin],
   );
   return (
     <Ctx.Provider value={value}>
@@ -128,26 +113,52 @@ export function AuthProvider({ children }) {
   );
 }
 
-/** The only pages a signed-out visitor can open. */
-const PUBLIC = ['/login', '/signup', '/forgot-password', '/reset-password'];
+/** Accounts and passwords live on this site; signing in happens there. */
+export const HOME_SITE = 'https://sumduma.com/';
 
-/** Shows a loading state while the session is checked; after that the app opens, signed in or not. */
+// stops a redirect loop if we come back from the sign-in and still have no session
+const SENT = 'lumumba.sso';
+const sentJustNow = () => {
+  try {
+    return Date.now() - Number(sessionStorage.getItem(SENT) || 0) < 20000;
+  } catch {
+    return false;
+  }
+};
+const goSignIn = () => {
+  rememberPage();
+  try {
+    sessionStorage.setItem(SENT, String(Date.now()));
+  } catch {
+    /* storage blocked: no loop guard */
+  }
+  // silent: signed in on sumduma.com -> straight back with a session, otherwise with ?auth_error=login_required
+  window.location.replace(auth.loginUrl({ silent: true }));
+};
+/** Not signed in on sumduma.com: the visitor goes there to do it. */
+const goHomeSite = () => {
+  try {
+    sessionStorage.removeItem(SENT); // so that coming back after signing in checks again at once
+  } catch {
+    /* storage blocked */
+  }
+  window.location.replace(HOME_SITE);
+};
+
+/**
+ * There is no sign-in page here. Without a session: try the silent sign-in once, and when that
+ * does not give one, send the visitor to sumduma.com.
+ */
 export function AuthGate({ children }) {
-  const { status, error, isGuest } = useAuth();
-  const { pathname } = useLocation();
-  // the login / sign up pages open straight away: they do not need to wait for the session check
-  if (status === 'loading' && !PUBLIC.some((p) => pathname.startsWith(p))) {
-    return <PageSkeleton />;
-  }
-  // not a public site: without a session only the login page opens
-  if (isGuest && !PUBLIC.some((p) => pathname.startsWith(p))) {
-    rememberPage();
-    return <Navigate to="/login" replace />;
-  }
-  return (
-    <>
-      {error && <p className="login-err login-bar">Sign in failed ({error}). Please try again.</p>}
-      {children}
-    </>
-  );
+  const { status, authError: code, isGuest } = useAuth();
+  useEffect(() => {
+    if (status === 'loading' || !isGuest) return;
+    // signed in there, but sumduma.com has to ask something first (e.g. permission): let it show its screen
+    if (code === 'consent_required' || code === 'interaction_required') window.location.replace(auth.loginUrl());
+    else if (code || sentJustNow()) goHomeSite();
+    else goSignIn();
+  }, [status, isGuest, code]);
+
+  if (status === 'loading' || isGuest) return <PageSkeleton />;
+  return children;
 }

@@ -1,6 +1,5 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
-import { ForgotPage, LoginPage, ResetPage, SignupPage } from './pages/AuthPages';
 import EditProfile from './pages/EditProfile';
 import ShortlistPage from './pages/ShortlistPage';
 import { NotificationsPage } from './components/Notifications';
@@ -16,10 +15,10 @@ function External({ url }) {
 export default function App() {
   return (
     <Routes>
-      <Route path="login" element={<LoginPage />} />
-      <Route path="signup" element={<SignupPage />} />
-      <Route path="forgot-password" element={<ForgotPage />} />
-      <Route path="reset-password" element={<ResetPage />} />
+      {/* sign-in, sign-up and passwords are on sumduma.com now (see AuthGate); old links go home */}
+      {['login', 'signup', 'forgot-password', 'reset-password'].map((p) => (
+        <Route key={p} path={p} element={<Navigate to="/" replace />} />
+      ))}
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="videos" element={<Videos />} />

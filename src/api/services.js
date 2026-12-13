@@ -141,16 +141,18 @@ export const unfollowUser = (userId) => request(`/users/${userId}/follow`, { met
 export const followStats = async (userId) => (await request(`/users/${userId}/follow-stats`)).data;
 /** Newest followers first (page based). */
 export async function loadFollowers(userId, { limit = 20 } = {}) {
-  const { data } = await request(`/users/${userId}/followers`, { query: { page: 1, limit } });
+  const { data } = await request(`/users/${userId}/followers`, { query: { limit: Math.min(limit, 50) } });
   return data.map((f) => toUser(f.user));
 }
-/** Page based (not cursor): returns every followed profile, up to `maxPages` pages of 100. */
-export async function loadAllFollowing(userId, maxPages = 5) {
+/** Every followed profile. Cursor pages like the other lists; the API allows at most 50 per page. */
+export async function loadAllFollowing(userId, maxPages = 20) {
   const out = [];
-  for (let p = 1; p <= maxPages; p++) {
-    const { data, meta } = await request(`/users/${userId}/following`, { query: { page: p, limit: 100 } });
+  let cursor;
+  for (let i = 0; i < maxPages; i++) {
+    const { data, meta } = await request(`/users/${userId}/following`, { query: { cursor, limit: 50 } });
     out.push(...data.map((f) => toUser(f.user)));
-    if (p >= meta.totalPages) break;
+    cursor = meta?.nextCursor;
+    if (!cursor) break;
   }
   return out;
 }

@@ -788,3 +788,13 @@ html, body { max-width: 100%; overscroll-behavior-x: none; }
 /* phones: more room left and right */
 @media (max-width: 800px) { .shell { padding-left: 14px; padding-right: 14px; } }
 @media (max-width: 800px) { .chips { flex-wrap: nowrap; gap: 6px; } .chips .chip { flex: none; padding-left: 11px; padding-right: 11px; } }
+
+/* take a photo / record a video */
+.composer-bar { position: relative; }
+.share-pop.cam-choose { top: 100%; bottom: auto; left: 0; right: auto; transform: none; margin: 6px 0 0; }
+.cam { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 14px; background: rgba(5,12,28,.75); }
+.cam-box { width: min(640px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 14px; background: #fff; border-radius: 12px; }
+.cam-head { display: flex; align-items: center; justify-content: space-between; }
+.cam-box video { width: 100%; max-height: 65vh; background: #000; border-radius: 10px; }
+.cam-error { margin: 0; padding: 24px 8px; text-align: center; }
+.cam-stop { background: #d32f2f; color: #fff; }

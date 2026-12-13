@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import Icon, { Avatar } from './Icon';
+import CameraModal from './CameraModal';
 import MentionField, { mentionIds } from './Mention';
 import { directory } from '../data/mock';
 import { USE_API } from '../api/config';
@@ -48,10 +49,32 @@ export default function Composer({ onPosted }) {
   const authors = useKnownAuthors({ fetch: !app.isGuest });
   const mentionUsers = USE_API ? [...new Map([...app.subProfiles, ...authors].filter((u) => u.id !== app.me.id).map((u) => [u.id, u])).values()] : directory;
 
-  const pick = (k) => {
+  const [chooser, setChooser] = useState(null); // 'video' | 'picture': camera or upload?
+  const [camera, setCamera] = useState(null); // the webcam window, on computers
+  const shot = useRef(null); // file input that opens the phone's own camera
+
+  const upload = (k) => {
+    setChooser(null);
     patch({ kind: k });
     setOpen(true);
     setTimeout(() => input.current?.click(), 0);
+  };
+  const pick = (k) => (k === 'script' ? upload(k) : setChooser((c) => (c === k ? null : k)));
+  const useCamera = (k) => {
+    setChooser(null);
+    setOpen(true);
+    // phones and tablets have a camera app of their own; computers get the webcam window
+    if (window.matchMedia('(pointer: coarse)').matches || !navigator.mediaDevices?.getUserMedia) {
+      shot.current.accept = KINDS[k].accept;
+      shot.current.dataset.kind = k;
+      shot.current.click();
+    } else setCamera(k);
+  };
+  const onShot = (e) => {
+    const f = [...e.target.files];
+    const k = e.target.dataset.kind;
+    e.target.value = '';
+    if (f.length) ingest(f, k);
   };
 
   const ingest = (f, k) => {
@@ -237,6 +260,16 @@ export default function Composer({ onPosted }) {
             <Icon name={v.icon} size={18} /> {v.label}
           </button>
         ))}
+        {chooser && (
+          <div className="share-pop cam-choose">
+            <button type="button" onClick={() => useCamera(chooser)}>
+              <Icon name={chooser === 'video' ? 'video' : 'image'} size={18} /> {chooser === 'video' ? 'Record video' : 'Take photo'}
+            </button>
+            <button type="button" onClick={() => upload(chooser)}>
+              <Icon name="doc" size={18} /> Upload from device
+            </button>
+          </div>
+        )}
         <span className="grow" />
         {open && (
           <button className="btn btn-ghost" onClick={reset}>
@@ -261,6 +294,8 @@ export default function Composer({ onPosted }) {
         multiple={kind ? KINDS[kind].multiple : false}
         onChange={onFiles}
       />
+      <input ref={shot} type="file" hidden capture="environment" onChange={onShot} />
+      {camera && <CameraModal mode={camera} onCapture={(file) => (setCamera(null), ingest([file], camera))} onClose={() => setCamera(null)} />}
     </div>
   );
 }

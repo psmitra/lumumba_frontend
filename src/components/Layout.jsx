@@ -5,6 +5,7 @@ import { NotificationBell } from './Notifications';
 import { useApp } from '../store';
 import { useAuth } from '../auth';
 import { PLATFORMS } from '../data/platforms';
+import useCountryLogo from './useCountryLogo';
 import { USE_API } from '../api/config';
 import { searchPosts, searchCreators, searchEngine } from '../services/search';
 
@@ -131,12 +132,12 @@ const NAV = [
 ];
 
 const MOBILE_NAV = [
-  ['/search', 'Search', 'search'],
   ['/shortlist', 'Shortlist', 'bookmark'],
   ['/creator/me', 'Profile', 'user'],
 ];
 
 function Sidebar() {
+  const country = useCountryLogo(); // sumduma logo of the visitor's country (by browser location)
   return (
     <aside className="side">
       <nav>
@@ -145,7 +146,7 @@ function Sidebar() {
             <Icon name={icon} size={22} /> <span>{label}</span>
           </NavLink>
         ))}
-        {/* phone bottom bar: Home, Search, Shortlist, Profile */}
+        {/* phone bottom bar: Home, Shortlist, Profile (search is the icon in the top bar) */}
         {MOBILE_NAV.map(([to, label, icon]) => (
           <NavLink key={to} to={to} className="nav-i nav-mob">
             <Icon name={icon} size={22} /> <span>{label}</span>
@@ -156,6 +157,11 @@ function Sidebar() {
             <img src={p.logo} alt={p.name} />
           </a>
         ))}
+        {country && (
+          <a href="https://sumduma.com/" target="_blank" rel="noopener" className="nav-i brandlink country" title={country.name}>
+            <img src={country.src} alt={country.name} />
+          </a>
+        )}
       </nav>
       <div className="tag">
         <small>CONNECT · CREATE · EXPLORE</small>

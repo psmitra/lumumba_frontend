@@ -798,3 +798,12 @@ html, body { max-width: 100%; overscroll-behavior-x: none; }
 .cam-box video { width: 100%; max-height: 65vh; background: #000; border-radius: 10px; }
 .cam-error { margin: 0; padding: 24px 8px; text-align: center; }
 .cam-stop { background: #d32f2f; color: #fff; }
+
+/* sumduma logo of the visitor's country: under the other platforms on computers, first in the bottom bar on phones */
+.nav-i.country, .nav-i.country:hover { background: none; padding: 8px 10px; }
+/* the colour sits on the img itself: navy box, padding around the logo, a little taller */
+.country img { box-sizing: border-box; height: 58px; width: auto; max-width: 100%; padding: 9px 12px; background: var(--navy); border-radius: 8px; object-fit: contain; object-position: center; }
+@media (max-width: 800px) {
+  .nav-i.brandlink.country { display: flex; order: -1; flex: 0 0 104px; background: transparent; padding: 2px 4px; }
+  .country img { height: 36px; padding: 0; background: transparent; border-radius: 0; }
+}

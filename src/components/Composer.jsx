@@ -14,6 +14,14 @@ const KINDS = {
   script: { label: 'Scripts', icon: 'doc', accept: '.pdf,.docx', multiple: false },
 };
 
+// The choices under the Post button. "Subscribers" is the API's `followers`.
+// The API has no sponsors audience yet (`value: null`), so that choice does not publish anything.
+const AUDIENCES = [
+  { label: 'Public', value: 'public' },
+  { label: 'Subscribers', value: 'followers' },
+  { label: 'Sponsors', value: null },
+];
+
 const size = (b) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 const dims = (url) =>
   new Promise((res) => {
@@ -40,7 +48,9 @@ async function mediaMeta(item, mediaType) {
 
 export default function Composer({ onPosted }) {
   const app = useApp();
-  const [visibility, setVisibility] = useState('public');
+  // Old "Public / Followers only" dropdown, kept in case the client asks for it back (see the bar below).
+  // const [visibility, setVisibility] = useState('public');
+  const [postAt, setPostAt] = useState(null); // the audience list under the Post button; null = closed
   const [busy, setBusy] = useState(null); // upload progress while publishing: { i, n, p }
   const { text, kind, items } = app.draft;
   const patch = (p) => app.setDraft((d) => ({ ...d, ...p }));
@@ -50,6 +60,7 @@ export default function Composer({ onPosted }) {
   const mentionUsers = USE_API ? [...new Map([...app.subProfiles, ...authors].filter((u) => u.id !== app.me.id).map((u) => [u.id, u])).values()] : directory;
 
   const [chooser, setChooser] = useState(null); // 'video' | 'picture': camera or upload?
+  const [chooserAt, setChooserAt] = useState(null); // under the button that opened it
   const [camera, setCamera] = useState(null); // the webcam window, on computers
   const shot = useRef(null); // file input that opens the phone's own camera
 
@@ -58,6 +69,11 @@ export default function Composer({ onPosted }) {
     patch({ kind: k });
     setOpen(true);
     setTimeout(() => input.current?.click(), 0);
+  };
+  // the camera/upload menu opens below the pressed button, kept inside the bar on narrow screens
+  const placeChooser = (btn) => {
+    const room = btn.parentElement.offsetWidth - 200;
+    setChooserAt({ left: Math.max(0, Math.min(btn.offsetLeft, room)), top: btn.offsetTop + btn.offsetHeight });
   };
   const pick = (k) => (k === 'script' ? upload(k) : setChooser((c) => (c === k ? null : k)));
   const useCamera = (k) => {
@@ -119,7 +135,7 @@ export default function Composer({ onPosted }) {
     setOpen(false);
   };
 
-  const submitApi = async () => {
+  const submitApi = async (visibility) => {
     if (!items.length) return app.notify('Add a video, picture or script to post.');
     const mediaType = kind === 'video' ? 'video' : kind === 'picture' ? 'image' : 'document';
     const max = api.LIMITS_MB[mediaType];
@@ -152,8 +168,19 @@ export default function Composer({ onPosted }) {
     }
   };
 
-  const submit = async () => {
-    if (USE_API) return submitApi();
+  const togglePostMenu = (e) => {
+    const btn = e.currentTarget;
+    setChooser(null);
+    setPostAt((at) => (at ? null : { right: btn.parentElement.offsetWidth - btn.offsetLeft - btn.offsetWidth, top: btn.offsetTop + btn.offsetHeight }));
+  };
+  const postTo = (a) => {
+    setPostAt(null);
+    if (!a.value) return app.notify('Posting to Sponsors is not available yet.');
+    return submit(a.value);
+  };
+
+  const submit = async (visibility) => {
+    if (USE_API) return submitApi(visibility);
     if (!text.trim() && !items.length) return;
     const base = {
       id: `me-${Date.now()}`,
@@ -256,12 +283,12 @@ export default function Composer({ onPosted }) {
 
       <div className="composer-bar">
         {Object.entries(KINDS).map(([k, v]) => (
-          <button key={k} className={`pill ${kind === k ? 'on' : ''}`} onClick={() => pick(k)}>
+          <button key={k} className={`pill ${kind === k ? 'on' : ''}`} onClick={(e) => (setPostAt(null), placeChooser(e.currentTarget), pick(k))}>
             <Icon name={v.icon} size={18} /> {v.label}
           </button>
         ))}
         {chooser && (
-          <div className="share-pop cam-choose">
+          <div className="share-pop cam-choose" style={chooserAt}>
             <button type="button" onClick={() => useCamera(chooser)}>
               <Icon name={chooser === 'video' ? 'video' : 'image'} size={18} /> {chooser === 'video' ? 'Record video' : 'Take photo'}
             </button>
@@ -276,15 +303,34 @@ export default function Composer({ onPosted }) {
             Cancel
           </button>
         )}
+        {/* Old audience dropdown, kept commented in case the client asks to revert. To bring it back: restore this,
+            the `visibility` state above, and give the Post button `onClick={() => submit(visibility)}` without the list.
         {USE_API && (
           <select className="vis" value={visibility} onChange={(e) => setVisibility(e.target.value)} disabled={!!busy} aria-label="Who can see this post">
             <option value="public">Public</option>
             <option value="followers">Followers only</option>
           </select>
         )}
-        <button className="btn btn-yellow" disabled={!!busy || (USE_API ? !items.length : !text.trim() && !items.length)} onClick={submit}>
-          {busy ? `Uploading ${busy.i + 1}/${busy.n} · ${Math.round(busy.p * 100)}%` : 'Post'}
+        */}
+        <button
+          type="button"
+          className="btn btn-yellow"
+          disabled={!!busy || (USE_API ? !items.length : !text.trim() && !items.length)}
+          onClick={togglePostMenu}
+          aria-haspopup="menu"
+          aria-expanded={!!postAt}
+        >
+          {busy ? `Uploading ${busy.i + 1}/${busy.n} · ${Math.round(busy.p * 100)}%` : 'Post ▾'}
         </button>
+        {postAt && !busy && (
+          <div className="share-pop post-to" style={postAt} role="menu">
+            {AUDIENCES.map((a) => (
+              <button key={a.label} type="button" role="menuitem" onClick={() => postTo(a)}>
+                {a.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <input
         ref={input}

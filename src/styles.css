@@ -791,7 +791,7 @@ html, body { max-width: 100%; overscroll-behavior-x: none; }
 
 /* take a photo / record a video */
 .composer-bar { position: relative; }
-.share-pop.cam-choose { top: 100%; bottom: auto; left: 0; right: auto; transform: none; margin: 6px 0 0; }
+.share-pop.cam-choose { bottom: auto; right: auto; width: 200px; transform: none; margin: 6px 0 0; border: 1px solid var(--line); }
 .cam { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 14px; background: rgba(5,12,28,.75); }
 .cam-box { width: min(640px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 14px; background: #fff; border-radius: 12px; }
 .cam-head { display: flex; align-items: center; justify-content: space-between; }
@@ -807,3 +807,15 @@ html, body { max-width: 100%; overscroll-behavior-x: none; }
   .nav-i.brandlink.country { display: flex; order: -1; flex: 0 0 104px; background: transparent; padding: 2px 4px; }
   .country img { height: 36px; padding: 0; background: transparent; border-radius: 0; }
 }
+/* phones: smaller profile name and post text */
+@media (max-width: 800px) {
+  .creator-head { gap: 12px; }
+  .creator-head .page-title { font-size: 17px; line-height: 1.3; }
+  .creator-head .avatar { width: 60px !important; height: 60px !important; }
+  .creator-head .btn { height: 32px; padding: 0 12px; font-size: 13px; }
+  .page-title { font-size: 19px; }
+  .post-text.caption { font-size: 14px; font-weight: 500; }
+}
+
+/* audience list under the Post button */
+.share-pop.post-to { bottom: auto; left: auto; min-width: 170px; transform: none; margin: 6px 0 0; border: 1px solid var(--line); }
